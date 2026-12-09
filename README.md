@@ -38,18 +38,29 @@ A web-based application built with **Laravel, PHP, MySQL, Blade, CSS and JavaScr
 - Empty states and deletion confirmations.
 - Responsive styling.
 
+### Automated Testing
+- Automated tests using Laravel's testing framework and PHPUnit.
+- Feature tests for project and task CRUD operations.
+- Validation and project-task relationship tests.
+- Dashboard loading and statistics tests.
+- Search and filtering tests.
+- Pagination and query parameter preservation tests.
+- SQLite in-memory database for isolated test execution.
+
 ## Technology Stack
 
 | Technology | Purpose |
 |---|---|
 | PHP | Backend programming |
 | Laravel | Web application framework |
-| MySQL | Relational database |
+| MySQL | Application database |
+| SQLite | Isolated automated testing database |
 | Blade | Server-side templating |
 | HTML, CSS, JavaScript | Frontend |
 | Vite | Frontend asset development |
 | Composer | PHP dependency management |
 | npm | Frontend package management |
+| PHPUnit | Automated testing |
 
 ## Database Design
 
@@ -184,6 +195,29 @@ Project deletion is restricted while associated tasks exist to prevent accidenta
 
     `http://127.0.0.1:8000`
 
+## Running Automated Tests
+
+The application uses Laravel's testing framework with PHPUnit.
+
+Tests run against an **SQLite in-memory database**, configured separately from the MySQL development database. This keeps test data isolated and prevents tests from modifying the application's actual database.
+
+Run the complete test suite:
+
+```bash
+php artisan test
+```
+
+To run a specific test class:
+
+```bash
+php artisan test --filter=ProjectTest
+php artisan test --filter=TaskTest
+php artisan test --filter=DashboardTest
+php artisan test --filter=SearchFilterPaginationTest
+```
+
+The test suite covers CRUD operations, validation, relationships, dashboard statistics, search, filtering and pagination.
+
 ## Current Development Status
 
 | Area | Status |
@@ -194,11 +228,11 @@ Project deletion is restricted while associated tasks exist to prevent accidenta
 | Project CRUD | Completed |
 | Project-task relationships | Completed |
 | Task-project integration | Completed |
-| Dashboard | Implemented |
-| Search and filtering | Implemented |
-| Pagination | Implemented |
-| UI and navigation | Implemented |
-| Automated feature testing | Pending |
+| Dashboard | Completed |
+| Search and filtering | Completed |
+| Pagination | Completed |
+| UI and navigation | Completed |
+| Automated feature testing | Completed |
 
 ## Future Enhancements
 
@@ -211,9 +245,7 @@ Planned extensions include:
 - Role-based access where required.
 - REST API development.
 - API authentication using Laravel Sanctum.
-- Automated feature testing.
 
 ## Project Scope
 
-This project is being developed incrementally to practise Laravel fundamentals, MVC architecture, routing, controllers, Form Requests, Eloquent ORM, database relationships, Blade templating and practical application development.
-
+This project is being developed incrementally to practise Laravel fundamentals, MVC architecture, routing, controllers, Form Requests, Eloquent ORM, database relationships, Blade templating, automated testing and practical application development.
