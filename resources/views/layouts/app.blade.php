@@ -14,12 +14,26 @@
 
     <div class="navbar">
         <h1>Task Management System</h1>
+        
         <nav>
-            <a href="{{ route('dashboard') }}">Dashboard</a>
-            <a href="{{ route('projects.index') }}">Projects</a>
-            <a href="{{ route('tasks.index') }}">Tasks</a>
-            
-        </nav>  
+            @auth
+                <a href="{{ route('dashboard') }}">Dashboard</a>
+                <a href="{{ route('projects.index') }}">Projects</a>
+                <a href="{{ route('tasks.index') }}">Tasks</a>
+                <a href="{{ route('profile.edit') }}">Profile</a>
+
+                <span>Welcome, {{ Auth::user()->name }}</span>
+
+                <form action="{{ route('logout') }}" method="POST" style="display: inline;">
+                    @csrf
+                    <button type="submit">Logout</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}">Login</a>
+                <a href="{{ route('register') }}">Register</a>
+            @endauth
+        </nav>
+
     </div>
 
     <div class="container">

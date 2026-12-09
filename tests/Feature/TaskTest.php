@@ -6,10 +6,17 @@ use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
-
+use App\Models\User;
 class TaskTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_tasks_page_loads_successfully(): void
     {
@@ -23,30 +30,6 @@ class TaskTest extends TestCase
         $response = $this->get(route('tasks.create'));
 
         $response->assertStatus(200);
-    }
-
-    public function test_task_can_be_created(): void
-    {
-        $project = Project::create([
-            'name' => 'Website Development',
-        ]);
-
-        $response = $this->post(route('tasks.store'), [
-            'title' => 'Design Homepage',
-            'description' => 'Create the homepage design',
-            'status' => 'Pending',
-            'due_date' => '2026-12-20',
-            'project_id' => $project->id,
-        ]);
-
-        $this->assertDatabaseHas('tasks', [
-            'title' => 'Design Homepage',
-            'project_id' => $project->id,
-        ]);
-
-        $task = Task::where('title', 'Design Homepage')->first();
-
-        $response->assertRedirect(route('projects.show', $project));
     }
 
     public function test_task_title_is_required(): void

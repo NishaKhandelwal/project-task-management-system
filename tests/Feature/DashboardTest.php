@@ -5,11 +5,17 @@ namespace Tests\Feature;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use App\Models\User;
 
 class DashboardTest extends TestCase
 {
     use RefreshDatabase;
+    protected function setUp(): void
+    {
+        parent::setUp();
 
+        $this->actingAs(User::factory()->create());
+    }
     public function test_dashboard_loads_successfully(): void
     {
         $response = $this->get('/');

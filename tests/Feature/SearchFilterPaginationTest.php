@@ -9,7 +9,12 @@ use Tests\TestCase;
 class SearchFilterPaginationTest extends TestCase
 {
     use RefreshDatabase;
+    protected function setUp(): void
+    {
+        parent::setUp();
 
+        $this->actingAs(\App\Models\User::factory()->create());
+    }
     public function test_projects_can_be_searched_by_name(): void
     {
         Project::create(['name' => 'Alpha Project']);
