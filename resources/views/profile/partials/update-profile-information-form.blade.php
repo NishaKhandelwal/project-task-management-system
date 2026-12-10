@@ -1,6 +1,6 @@
 <section>
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
+        <h2 class="text-lg font-medium" style="color: #172b4d;">
             {{ __('Profile Information') }}
         </h2>
 
