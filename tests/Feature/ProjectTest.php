@@ -8,13 +8,17 @@ use App\Models\User;
 class ProjectTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
-    }
+        $this->user = User::factory()->create();
 
+        $this->actingAs($this->user);
+    }
     public function test_projects_page_loads_successfully(): void
     {
         $response = $this->get(route('projects.index'));
@@ -59,7 +63,7 @@ class ProjectTest extends TestCase
 
     public function test_project_details_page_loads_successfully(): void
     {
-        $project = Project::create([
+        $project =$this->user->projects()->create([
             'name' => 'Test Project',
             'description' => 'Test description',
         ]);
@@ -71,7 +75,7 @@ class ProjectTest extends TestCase
 
     public function test_project_can_be_updated(): void
     {
-        $project = Project::create([
+        $project =$this->user->projects()->create([
             'name' => 'Old Project Name',
             'description' => 'Old description',
         ]);
@@ -91,7 +95,7 @@ class ProjectTest extends TestCase
 
     public function test_project_can_be_deleted_when_it_has_no_tasks(): void
     {
-        $project = Project::create([
+        $project =$this->user->projects()->create([
             'name' => 'Project to Delete',
             'description' => 'Temporary project',
         ]);
@@ -107,7 +111,7 @@ class ProjectTest extends TestCase
 
     public function test_project_cannot_be_deleted_when_it_has_tasks(): void
     {
-        $project = Project::create([
+        $project =$this->user->projects()->create([
             'name' => 'Project With Tasks',
             'description' => 'Project description',
         ]);
@@ -127,4 +131,68 @@ class ProjectTest extends TestCase
 
         $response->assertSessionHas('error');
     }
+public function test_user_cannot_view_another_users_project(): void
+{
+    $otherUser = User::factory()->create();
+
+    $otherProject = $otherUser->projects()->create([
+        'name' => 'Other Users Project',
+    ]);
+
+    $response = $this->get(route('projects.show', $otherProject));
+
+    $response->assertNotFound();
+}
+
+public function test_user_cannot_edit_another_users_project(): void
+{
+    $otherUser = User::factory()->create();
+
+    $otherProject = $otherUser->projects()->create([
+        'name' => 'Other Users Project',
+    ]);
+
+    $response = $this->get(route('projects.edit', $otherProject));
+
+    $response->assertNotFound();
+}
+
+public function test_user_cannot_update_another_users_project(): void
+{
+    $otherUser = User::factory()->create();
+
+    $otherProject = $otherUser->projects()->create([
+        'name' => 'Other Users Project',
+    ]);
+
+    $response = $this->put(route('projects.update', $otherProject), [
+        'name' => 'Modified Project',
+        'description' => 'Attempted unauthorized update',
+    ]);
+
+    $response->assertNotFound();
+
+    $this->assertDatabaseHas('projects', [
+        'id' => $otherProject->id,
+        'name' => 'Other Users Project',
+    ]);
+}
+public function test_user_cannot_delete_another_users_project(): void
+    {
+        $otherUser = User::factory()->create();
+
+        $otherProject = $otherUser->projects()->create([
+            'name' => 'Other Users Project',
+        ]);
+
+        $response = $this->delete(route('projects.destroy', $otherProject));
+
+        $response->assertNotFound();
+
+        $this->assertDatabaseHas('projects', [
+            'id' => $otherProject->id,
+            'name' => 'Other Users Project',
+        ]);
+    }
+
 }

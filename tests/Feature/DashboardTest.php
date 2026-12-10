@@ -6,15 +6,19 @@ use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\User;
-
 class DashboardTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
+        $this->user = User::factory()->create();
+
+        $this->actingAs($this->user);
     }
     public function test_dashboard_loads_successfully(): void
     {
@@ -25,7 +29,7 @@ class DashboardTest extends TestCase
 
     public function test_dashboard_displays_correct_statistics(): void
     {
-        $project = Project::create([
+        $project = $this->user->projects()->create([
             'name' => 'Test Project',
         ]);
 
@@ -46,7 +50,7 @@ class DashboardTest extends TestCase
 
     public function test_dashboard_displays_recent_projects_and_tasks(): void
     {
-        $project = Project::create([
+        $project = $this->user->projects()->create([
             'name' => 'Recent Test Project',
         ]);
 
@@ -59,5 +63,46 @@ class DashboardTest extends TestCase
 
         $response->assertSee('Recent Test Project');
         $response->assertSee('Recent Test Task');
+    }
+    public function test_dashboard_displays_only_the_authenticated_users_data(): void
+    {
+        // Create a project and tasks for the logged-in user.
+        $ownProject = $this->user->projects()->create([
+            'name' => 'My Project',
+        ]);
+
+        $ownProject->tasks()->create([
+            'title' => 'My Task',
+            'status' => 'Pending',
+        ]);
+
+        // Create another user and their project and task.
+        $otherUser = User::factory()->create();
+
+        $otherProject = $otherUser->projects()->create([
+            'name' => 'Other User Project',
+        ]);
+
+        $otherProject->tasks()->create([
+            'title' => 'Other User Task',
+            'status' => 'Completed',
+        ]);
+
+        $response = $this->get(route('dashboard'));
+
+        $response->assertStatus(200);
+
+        // Only the authenticated user's statistics should be counted.
+        $response->assertViewHas('totalProjects', 1);
+        $response->assertViewHas('totalTasks', 1);
+        $response->assertViewHas('pendingTasks', 1);
+        $response->assertViewHas('inProgressTasks', 0);
+        $response->assertViewHas('completedTasks', 0);
+
+        // Only the authenticated user's records should be displayed.
+        $response->assertSee('My Project');
+        $response->assertSee('My Task');
+        $response->assertDontSee('Other User Project');
+        $response->assertDontSee('Other User Task');
     }
 }

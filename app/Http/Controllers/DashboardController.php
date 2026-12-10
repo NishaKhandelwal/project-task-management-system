@@ -2,30 +2,49 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Project;
 use App\Models\Task;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $totalProjects = Project::count();
+        $user = $request->user();
 
-        $totalTasks = Task::count();
+        // Retrieve only tasks belonging to the user's projects.
+        $userTasks = Task::whereHas('project', function ($query) use ($user) {
+            $query->where('user_id', $user->id);
+        });
 
-        $pendingTasks = Task::where('status', 'Pending')->count();
+        // Project statistics.
+        $totalProjects = $user->projects()->count();
 
-        $inProgressTasks = Task::where('status', 'In Progress')->count();
+        // Task statistics.
+        $totalTasks = (clone $userTasks)->count();
 
-        $completedTasks = Task::where('status', 'Completed')->count();
+        $pendingTasks = (clone $userTasks)
+            ->where('status', 'Pending')
+            ->count();
 
-        $recentProjects = Project::withCount('tasks')
+        $inProgressTasks = (clone $userTasks)
+            ->where('status', 'In Progress')
+            ->count();
+
+        $completedTasks = (clone $userTasks)
+            ->where('status', 'Completed')
+            ->count();
+
+        // Five most recently created projects.
+        $recentProjects = $user->projects()
+            ->withCount('tasks')
             ->latest()
             ->take(5)
             ->get();
 
-        $recentTasks = Task::with('project')
+        // Five most recently created tasks.
+        $recentTasks = (clone $userTasks)
+            ->with('project')
             ->latest()
             ->take(5)
             ->get();
