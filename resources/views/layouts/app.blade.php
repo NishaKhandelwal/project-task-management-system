@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>@yield('title', 'Task Management')</title>
+    <title>@yield('title', 'Project & Task Management')</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -18,8 +18,8 @@
 
             <!-- Application Brand -->
             <a href="{{ route('dashboard') }}" class="brand">
-                <span class="brand-mark">T</span>
-                <span>Task Management</span>
+                <span class="brand-mark">P</span>
+                <span>Project & Task Management</span>
             </a>
 
             <!-- Main Navigation -->
