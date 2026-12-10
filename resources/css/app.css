@@ -1,6 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* General page styling */
-* {
+*{
     box-sizing: border-box;
 }
 
@@ -13,28 +16,6 @@ body {
     line-height: 1.5;
 }
 
-/* Navbar */
-.navbar {
-    background-color: #6195d4;
-    color: white;
-    padding: 18px 40px;
-}
-
-.navbar h2 {
-    margin: 0 0 5px;
-    font-size: 26px;
-}
-
-.navbar a {
-    color: #e2e8f0;
-    text-decoration: none;
-    margin-right: 15px;
-}
-
-.navbar a:hover {
-    color: white;
-    text-decoration: underline;
-}
 
 /* Main content */
 .container {
@@ -66,6 +47,10 @@ p {
 }
 
 /* Buttons and links */
+.logout-button {
+    min-height: 36px;
+    white-space: nowrap;
+}
 button,
 .btn {
     background: #2563eb;
@@ -96,8 +81,8 @@ a.btn:focus {
     text-decoration: none;
 }
 /* Dashboard action buttons */
-.dashboard-actions,
-.header-actions {
+
+.dashboard-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
@@ -325,9 +310,7 @@ select:focus {
 }
 
 @media (max-width: 600px) {
-    .navbar {
-        padding: 16px 20px;
-    }
+    
 
     .container {
         width: calc(100% - 24px);
@@ -460,5 +443,197 @@ select:focus {
 
     .task-details-card {
         padding: 20px;
+    }
+}
+
+/* ==============================
+   Modern Application Header
+============================== */
+
+.site-header {
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    width: 100%;
+}
+
+.site-header-inner {
+    max-width: 1440px;
+    min-height: 76px;
+    margin: 0 auto;
+    padding: 0 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+}
+
+/* Brand */
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    color: #172554;
+    font-size: 22px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* Main navigation */
+
+.primary-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-link {
+    padding: 10px 14px;
+    border-radius: 7px;
+
+    color: #475569;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+
+    transition: background 0.2s, color 0.2s;
+}
+
+.nav-link:hover {
+    background: #f1f5f9;
+    color: #1d4ed8;
+}
+
+.nav-link.active {
+    background: #eff6ff;
+    color: #2563eb;
+    font-weight: 600;
+}
+
+/* User section */
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    color: #334155;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.user-profile:hover {
+    color: #2563eb;
+}
+
+.user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+.logout-button {
+    padding: 9px 15px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+
+    background: #ffffff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: background 0.2s, color 0.2s;
+}
+
+.logout-button:hover {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #dc2626;
+}
+
+.login-button {
+    padding: 10px 17px;
+    border-radius: 7px;
+
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.login-button:hover {
+    background: #1d4ed8;
+}
+
+/* Responsive header */
+
+@media (max-width: 850px) {
+    .site-header-inner {
+        flex-wrap: wrap;
+        padding: 16px 22px;
+        gap: 15px;
+    }
+
+    .primary-nav {
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .header-actions {
+        margin-left: auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .site-header-inner {
+        padding: 14px 16px;
+    }
+
+    .brand {
+        font-size: 18px;
+    }
+
+    .user-name {
+        display: none;
+    }
+
+    .header-actions {
+        gap: 10px;
     }
 }

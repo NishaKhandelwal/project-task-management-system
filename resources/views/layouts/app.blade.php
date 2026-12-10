@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,19 +13,73 @@
 
 <body>
 
-    <div class="navbar">
-        <h1>Task Management System</h1>
-        <nav>
-            <a href="{{ route('dashboard') }}">Dashboard</a>
-            <a href="{{ route('projects.index') }}">Projects</a>
-            <a href="{{ route('tasks.index') }}">Tasks</a>
-            
-        </nav>  
+    <div class="site-header">
+        <div class="site-header-inner">
+
+            <!-- Application Brand -->
+            <a href="{{ route('dashboard') }}" class="brand">
+                <span class="brand-mark">T</span>
+                <span>Task Management</span>
+            </a>
+
+            <!-- Main Navigation -->
+            <nav class="primary-nav">
+                @auth
+                    <a href="{{ route('dashboard') }}"
+                       class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                        Dashboard
+                    </a>
+
+                    <a href="{{ route('projects.index') }}"
+                       class="nav-link {{ request()->routeIs('projects.*') ? 'active' : '' }}">
+                        Projects
+                    </a>
+
+                    <a href="{{ route('tasks.index') }}"
+                       class="nav-link {{ request()->routeIs('tasks.*') ? 'active' : '' }}">
+                        Tasks
+                    </a>
+                @endauth
+            </nav>
+
+            <!-- User Actions -->
+            <div class="header-actions">
+                @auth
+                    <a href="{{ route('profile.edit') }}" class="user-profile">
+                        <span class="user-avatar">
+                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                        </span>
+
+                        <span class="user-name">
+                            {{ auth()->user()->name }}
+                        </span>
+                    </a>
+
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+
+                        <button type="submit" class="logout-button">
+                            Logout
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="nav-link">
+                        Login
+                    </a>
+
+                    <a href="{{ route('register') }}" class="login-button">
+                        Get Started
+                    </a>
+                @endauth
+            </div>
+
+        </div>
     </div>
 
-    <div class="container">
+    <!-- Main Page Content -->
+    <main class="container">
         @yield('content')
-    </div>
+    </main>
 
 </body>
 </html>

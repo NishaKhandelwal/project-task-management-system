@@ -5,15 +5,25 @@ namespace Tests\Feature;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
-
+use App\Models\User;
 class SearchFilterPaginationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+
+        $this->actingAs($this->user);
+    }
     public function test_projects_can_be_searched_by_name(): void
     {
-        Project::create(['name' => 'Alpha Project']);
-        Project::create(['name' => 'Beta Project']);
+        $this->user->projects()->create(['name' => 'Alpha Project']);
+        $this->user->projects()->create(['name' => 'Beta Project']);
 
         $response = $this->get(route('projects.index', [
             'search' => 'Alpha',
@@ -26,7 +36,7 @@ class SearchFilterPaginationTest extends TestCase
 
     public function test_project_search_returns_no_unrelated_results(): void
     {
-        Project::create(['name' => 'Alpha Project']);
+        $this->user->projects()->create(['name' => 'Alpha Project']);
 
         $response = $this->get(route('projects.index', [
             'search' => 'Nonexistent',
@@ -39,7 +49,7 @@ class SearchFilterPaginationTest extends TestCase
 
     public function test_tasks_can_be_searched_by_title(): void
     {
-        $project = Project::create(['name' => 'Test Project']);
+        $project = $this->user->projects()->create(['name' => 'Test Project']);
 
         $project->tasks()->createMany([
             ['title' => 'Design Homepage', 'status' => 'Pending'],
@@ -57,7 +67,7 @@ class SearchFilterPaginationTest extends TestCase
 
     public function test_tasks_can_be_filtered_by_status(): void
     {
-        $project = Project::create(['name' => 'Test Project']);
+        $project = $this->user->projects()->create(['name' => 'Test Project']);
 
         $project->tasks()->createMany([
             ['title' => 'Pending Task', 'status' => 'Pending'],
@@ -74,8 +84,8 @@ class SearchFilterPaginationTest extends TestCase
 
     public function test_tasks_can_be_filtered_by_project(): void
     {
-        $projectA = Project::create(['name' => 'Project Alpha']);
-        $projectB = Project::create(['name' => 'Project Beta']);
+        $projectA = $this->user->projects()->create(['name' => 'Project Alpha']);
+        $projectB = $this->user->projects()->create(['name' => 'Project Beta']);
 
         $projectA->tasks()->create([
             'title' => 'Alpha Task',
@@ -97,8 +107,8 @@ class SearchFilterPaginationTest extends TestCase
 
     public function test_multiple_task_filters_can_be_applied_together(): void
     {
-        $projectA = Project::create(['name' => 'Project Alpha']);
-        $projectB = Project::create(['name' => 'Project Beta']);
+        $projectA = $this->user->projects()->create(['name' => 'Project Alpha']);
+        $projectB = $this->user->projects()->create(['name' => 'Project Beta']);
 
         $projectA->tasks()->createMany([
             ['title' => 'Matching Task', 'status' => 'Pending'],
@@ -122,7 +132,7 @@ class SearchFilterPaginationTest extends TestCase
 
     public function test_task_filter_can_return_no_results(): void
     {
-        $project = Project::create(['name' => 'Test Project']);
+        $project = $this->user->projects()->create(['name' => 'Test Project']);
 
         $project->tasks()->create([
             'title' => 'Pending Task',
@@ -141,7 +151,7 @@ class SearchFilterPaginationTest extends TestCase
     public function test_projects_are_paginated(): void
     {
         for ($i = 1; $i <= 11; $i++) {
-            Project::create([
+            $this->user->projects()->create([
                 'name' => 'Project ' . $i,
             ]);
         }
@@ -156,7 +166,7 @@ class SearchFilterPaginationTest extends TestCase
 
     public function test_tasks_are_paginated_and_filters_are_preserved(): void
     {
-        $project = Project::create(['name' => 'Test Project']);
+        $project = $this->user->projects()->create(['name' => 'Test Project']);
 
         for ($i = 1; $i <= 11; $i++) {
             $project->tasks()->create([

@@ -1,42 +1,19 @@
 # Project & Task Management System
 
-A web-based application built with **Laravel, PHP, MySQL, Blade, CSS and JavaScript** to organize projects, manage tasks, track progress and monitor activity through a centralized dashboard.
+A web-based application built with **Laravel 13, PHP, MySQL and Blade** that allows authenticated users to manage projects, organize tasks, track progress and monitor activity through a dashboard.
+
+Supports **session-based web authentication** and **REST API authentication using Laravel Passport**.
 
 ## Features
 
-### Dashboard
-- Overview of total projects and tasks.
-- Task counts by status: Pending, In Progress and Completed.
-- Recently created projects and tasks.
-- Quick navigation and creation links.
-
-### Project Management
-- Create, view, update and delete projects.
-- View project details and associated tasks.
-- Display task counts for each project.
-- Prevent deletion of projects that still contain tasks.
-
-### Task Management
-- Create, view, update and delete tasks.
-- Associate tasks with projects.
-- Change a task's associated project.
-- Track task status and optional due dates.
-- View task details and associated project information.
-
-### Search, Filtering and Pagination
-- Search projects by name.
-- Search tasks by title.
-- Filter tasks by status and project.
-- Combine search and filters.
-- Paginate project and task listings while preserving active filters.
-
-### Validation and User Interface
-- Laravel Form Request validation.
-- Reusable Blade components.
-- Shared application layout and navigation.
-- Success and error messages.
-- Empty states and deletion confirmations.
-- Responsive styling.
+- **Authentication:** Registration, login, logout, password reset and profile management.
+- **Dashboard:** Project and task statistics, status summaries and recent activity.
+- **Project Management:** Create, view, update and delete projects with user-specific ownership.
+- **Task Management:** Manage tasks, assign them to projects, update status and set due dates.
+- **Search & Filtering:** Search projects and tasks, filter tasks by status or project, and paginate results.
+- **Authorization:** Restrict access to projects and tasks based on authenticated user ownership.
+- **REST API:** Token-based authentication and CRUD operations for projects and tasks.
+- **Validation & UI:** Form Request validation, reusable Blade components and responsive interface.
 
 ### Automated Testing
 - Automated tests using Laravel's testing framework and PHPUnit.
@@ -51,66 +28,70 @@ A web-based application built with **Laravel, PHP, MySQL, Blade, CSS and JavaScr
 
 | Technology | Purpose |
 |---|---|
-| PHP | Backend programming |
-| Laravel | Web application framework |
-| MySQL | Application database |
-| SQLite | Isolated automated testing database |
-| Blade | Server-side templating |
-| HTML, CSS, JavaScript | Frontend |
-| Vite | Frontend asset development |
-| Composer | PHP dependency management |
-| npm | Frontend package management |
+| PHP 8.4 | Backend |
+| Laravel 13 | Application framework |
+| MySQL | Database |
+| Blade, HTML, CSS, JavaScript | Frontend |
+| Laravel Passport | API authentication |
+| Vite | Frontend assets |
 | PHPUnit | Automated testing |
 
-## Database Design
+## Database Relationships
 
-The application uses two primary tables:
+- A **User** has many Projects.
+- A **Project** belongs to a User and has many Tasks.
+- A **Task** belongs to a Project.
 
-**Projects**
-- `id`
-- `name`
-- `description`
-- `created_at`
-- `updated_at`
+Tasks are associated with users through their projects. Queries are scoped to the authenticated user to protect data ownership.
 
-**Tasks**
-- `id`
-- `project_id`
-- `title`
-- `description`
-- `status`
-- `due_date`
-- `created_at`
-- `updated_at`
+## REST API
 
-### Relationship
+All API endpoints use the `/api` prefix.
 
-The application uses a one-to-many relationship:
+### Authentication
 
-- A Project has many Tasks (`hasMany`).
-- A Task belongs to a Project (`belongsTo`).
-
-Project deletion is restricted while associated tasks exist to prevent accidental data loss.
-
-## Application Pages
-
-| Page | Route | Description |
+| Method | Endpoint | Description |
 |---|---|---|
-| Dashboard | `/` | Application overview |
-| Projects | `/projects` | Project listing and search |
-| Create Project | `/projects/create` | Create a project |
-| Project Details | `/projects/{project}` | Project information and tasks |
-| Edit Project | `/projects/{project}/edit` | Update a project |
-| Tasks | `/tasks` | Task listing and filters |
-| Create Task | `/tasks/create` | Create a task |
-| Task Details | `/tasks/{task}` | Task information |
-| Edit Task | `/tasks/{task}/edit` | Update a task |
+| POST | `/api/login` | Authenticate and generate a token |
+| POST | `/api/logout` | Revoke the current token |
+| GET | `/api/user` | Get authenticated user |
+
+### Projects
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/projects` | List projects |
+| POST | `/api/projects` | Create project |
+| GET | `/api/projects/{id}` | View project |
+| PUT/PATCH | `/api/projects/{id}` | Update project |
+| DELETE | `/api/projects/{id}` | Delete project |
+
+### Tasks
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/tasks` | List tasks |
+| POST | `/api/tasks` | Create task |
+| GET | `/api/tasks/{id}` | View task |
+| PUT/PATCH | `/api/tasks/{id}` | Update task |
+| DELETE | `/api/tasks/{id}` | Delete task |
+
+Protected endpoints require a Passport bearer token.
+
+Include the token in the request header:
+
+```http
+Authorization: Bearer YOUR_ACCESS_TOKEN
+Accept: application/json
+```
+
+The task listing endpoint supports `search`, `status`, `project_id` and `page` query parameters.
 
 ## Getting Started
 
 ### Prerequisites
 
-- PHP
+- PHP 8.4+
 - Composer
 - MySQL
 - Node.js and npm
@@ -118,134 +99,105 @@ Project deletion is restricted while associated tasks exist to prevent accidenta
 
 ### Installation
 
-1. Clone the repository:
+1. Clone the repository and navigate into the project:
 
    ```bash
    git clone <repository-url>
-   ```
-
-2. Navigate into the project directory:
-
-   ```bash
    cd project-task-management-system
    ```
 
-3. Install PHP dependencies:
+2. Install dependencies:
 
    ```bash
    composer install
-   ```
-
-4. Install frontend dependencies:
-
-   ```bash
    npm install
    ```
 
-5. Create your environment file:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   On Windows PowerShell, you can use:
+3. Create the environment file:
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-6. Generate the application key:
+4. Generate the application key:
 
    ```bash
    php artisan key:generate
    ```
 
-7. Configure your MySQL database in `.env`:
+5. Configure your MySQL database in `.env` and create the database.
 
-   ```env
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=task_management
-   DB_USERNAME=root
-   DB_PASSWORD=
-   ```
-
-   Create the database in MySQL before running migrations. Update the credentials if your local setup differs.
-
-8. Run database migrations:
+6. Run migrations:
 
    ```bash
    php artisan migrate
    ```
 
-9. Start the Laravel development server:
+7. Install Passport if it has not already been configured:
+
+   ```bash
+   php artisan install:api --passport
+   ```
+
+   Ensure a personal access client exists:
+
+   ```bash
+   php artisan passport:client --personal
+   ```
+
+8. Start the application:
 
    ```bash
    php artisan serve
    ```
 
-10. In a separate terminal, start Vite:
+9. In another terminal, start Vite:
 
-    ```bash
-    npm run dev
-    ```
+   ```bash
+   npm run dev
+   ```
 
-11. Open the application at:
+10. Open `http://127.0.0.1:8000`.
 
-    `http://127.0.0.1:8000`
+## Automated Testing
 
-## Running Automated Tests
+The project includes feature tests covering authentication, CRUD operations, validation, ownership restrictions, API endpoints, search and filtering.
 
-The application uses Laravel's testing framework with PHPUnit.
-
-Tests run against an **SQLite in-memory database**, configured separately from the MySQL development database. This keeps test data isolated and prevents tests from modifying the application's actual database.
-
-Run the complete test suite:
+Run all tests:
 
 ```bash
 php artisan test
 ```
 
-To run a specific test class:
+Run specific test suites:
 
 ```bash
-php artisan test --filter=ProjectTest
-php artisan test --filter=TaskTest
-php artisan test --filter=DashboardTest
-php artisan test --filter=SearchFilterPaginationTest
+php artisan test tests/Feature/ProjectTest.php
+php artisan test tests/Feature/TaskTest.php
+php artisan test tests/Feature/Api
 ```
 
-The test suite covers CRUD operations, validation, relationships, dashboard statistics, search, filtering and pagination.
+Tests use an in-memory SQLite database configured in `phpunit.xml`.
 
-## Current Development Status
+## Project Status
 
-| Area | Status |
-|---|---|
-| Laravel and MySQL setup | Completed |
-| Task CRUD | Completed |
-| Form Request validation | Completed |
-| Project CRUD | Completed |
-| Project-task relationships | Completed |
-| Task-project integration | Completed |
-| Dashboard | Completed |
-| Search and filtering | Completed |
-| Pagination | Completed |
-| UI and navigation | Completed |
-| Automated feature testing | Completed |
+- Web authentication and profile management
+- Project and task CRUD operations
+- User ownership and authorization
+- Dashboard, search, filtering and pagination
+- Laravel Passport integration and token management
+- REST API for projects and tasks
+- Automated feature tests
+
+**Current implementation and automated test suite completed.**
 
 ## Future Enhancements
 
-The initial version is designed as a single-user application without authentication.
+- Role-based access control
+- API token scopes and permissions
+- API documentation
+- Additional dashboard analytics
 
-Planned extensions include:
+---
 
-- User registration, login and logout.
-- Project ownership and authorization.
-- Role-based access where required.
-- REST API development.
-- API authentication using Laravel Sanctum.
-
-## Project Scope
-
-This project is being developed incrementally to practise Laravel fundamentals, MVC architecture, routing, controllers, Form Requests, Eloquent ORM, database relationships, Blade templating, automated testing and practical application development.
+Developed as a practical project to explore Laravel MVC architecture, Eloquent ORM, middleware, authentication, REST API development and automated testing.

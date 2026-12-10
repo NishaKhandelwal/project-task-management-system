@@ -5,13 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Http\Requests\StoreProjectRequest;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
+
 class ProjectController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Project::withCount('tasks');
+        $query = $request->user()->projects()
+            ->withCount('tasks');
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -31,21 +33,27 @@ class ProjectController extends Controller
 
     public function store(StoreProjectRequest $request): RedirectResponse
     {
-        Project::create($request->validated());
+        $request->user()->projects()->create($request->validated());
 
         return redirect()->route('projects.index')
             ->with('success', 'Project created successfully!');
     }
 
-    public function show(Project $project): View
+    public function show(Request $request, Project $project): View
     {
+        $project = $request->user()->projects()
+            ->findOrFail($project->id);
+
         $project->load('tasks');
 
         return view('projects.show', compact('project'));
     }
 
-    public function edit(Project $project): View
+    public function edit(Request $request, Project $project): View
     {
+        $project = $request->user()->projects()
+            ->findOrFail($project->id);
+
         return view('projects.edit', compact('project'));
     }
 
@@ -53,14 +61,22 @@ class ProjectController extends Controller
         StoreProjectRequest $request,
         Project $project
     ): RedirectResponse {
+        $project = $request->user()->projects()
+            ->findOrFail($project->id);
+
         $project->update($request->validated());
 
         return redirect()->route('projects.show', $project)
             ->with('success', 'Project updated successfully!');
     }
 
-    public function destroy(Project $project): RedirectResponse
-    {
+    public function destroy(
+        Request $request,
+        Project $project
+    ): RedirectResponse {
+        $project = $request->user()->projects()
+            ->findOrFail($project->id);
+
         if ($project->tasks()->exists()) {
             return redirect()->route('projects.index')
                 ->with('error', 'Cannot delete a project that has tasks. Delete or move its tasks first.');
