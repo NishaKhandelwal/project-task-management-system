@@ -16,7 +16,7 @@ class TaskTest extends TestCase
         parent::setUp();
 
         $this->user = User::factory()->create();
-        $this->actingAs($this->user);
+        $this->actingAs($this->user,'web');
     }
 
     public function test_tasks_page_loads_successfully(): void
