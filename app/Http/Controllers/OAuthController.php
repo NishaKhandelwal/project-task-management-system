@@ -176,6 +176,7 @@ class OAuthController extends Controller
                 'View your projects',
                 'View your tasks',
             ],
+            
 
         ]);
     }

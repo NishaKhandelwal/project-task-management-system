@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Http\Middleware\CheckToken;
 use App\Http\Controllers\OAuthController;
+use App\Http\Controllers\Api\DashboardController;
 Route::name('api.')->group(function () {
 
     // API authentication
@@ -14,7 +15,14 @@ Route::name('api.')->group(function () {
         ->middleware('throttle:5,1');
 
     Route::middleware('auth:api')->group(function () {
-
+        // Dashboard
+        // Dashboard: requires both project and task read permissions
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->middleware([
+                CheckToken::using('projects:read'),
+                CheckToken::using('tasks:read'),
+            ])
+            ->name('dashboard');
         // Logout
         Route::post('/logout', [AuthController::class, 'logout'])
             ->name('logout');
