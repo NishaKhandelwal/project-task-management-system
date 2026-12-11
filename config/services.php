@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'oauth_demo' => [
+        'client_id' => env('OAUTH_CLIENT_ID'),
+        'redirect_uri' => env('OAUTH_REDIRECT_URI'),
+        'authorize_url' => env('OAUTH_AUTHORIZE_URL'),
+        'token_url' => env('OAUTH_TOKEN_URL'),
+    ],
+
+
 ];
