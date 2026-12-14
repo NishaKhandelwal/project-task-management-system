@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Http\Middleware\CheckToken;
 use App\Http\Controllers\OAuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ProfileController;
 Route::name('api.')->group(function () {
 
     // API authentication
@@ -30,7 +31,21 @@ Route::name('api.')->group(function () {
             ->name('oauth.refresh');
         Route::post('/oauth/revoke', [OAuthController::class, 'revoke'])
             ->name('oauth.revoke');
+        // Profile: read permission
+Route::get('/profile', [ProfileController::class, 'show'])
+    ->middleware(CheckToken::using('user:read'))
+    ->name('profile.show');
 
+        // Profile: write permission
+        Route::middleware(CheckToken::using('user:write'))->group(function () {
+
+            Route::put('/profile', [ProfileController::class, 'update'])
+                ->name('profile.update');
+
+            Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
+                ->name('profile.password.update');
+
+        });
         // User information: read permission
         Route::get('/user', function (Request $request) {
             return $request->user();

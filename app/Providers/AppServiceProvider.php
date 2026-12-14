@@ -24,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
 
         Passport::tokensCan([
             'user:read' => 'View your account information.',
+            'user:write' => 'Update your account information and password.',
             'projects:read' => 'View your projects.',
             'projects:write' => 'Create, update and delete your projects.',
             'tasks:read' => 'View your tasks.',
