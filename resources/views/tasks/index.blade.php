@@ -12,7 +12,9 @@
             <p>View and manage all your tasks.</p>
         </div>
 
-        <a href="{{ route('tasks.create') }}" class="btn">
+        <a href="{{ route('tasks.create') }}"
+        class="btn"
+        style="background: #2563eb; color: #ffffff; font-weight: 600;">
             + Add New Task
         </a>
     </div>

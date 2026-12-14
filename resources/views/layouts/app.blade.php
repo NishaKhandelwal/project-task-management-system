@@ -16,68 +16,72 @@
     <div class="site-header">
         <div class="site-header-inner">
 
-            <!-- Application Brand -->
+            {{-- Application Brand --}}
             <a href="{{ route('dashboard') }}" class="brand">
                 <span class="brand-mark">P</span>
                 <span>Project & Task Management</span>
             </a>
 
-            <!-- Main Navigation -->
-            <nav class="primary-nav">
-                @auth
-                    <a href="{{ route('dashboard') }}"
-                       class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                        Dashboard
-                    </a>
+            @unless(View::hasSection('oauth-page'))
 
-                    <a href="{{ route('projects.index') }}"
-                       class="nav-link {{ request()->routeIs('projects.*') ? 'active' : '' }}">
-                        Projects
-                    </a>
+                {{-- Main Navigation --}}
+                <nav class="primary-nav">
+                    @auth
+                        <a href="{{ route('dashboard') }}"
+                           class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                            Dashboard
+                        </a>
 
-                    <a href="{{ route('tasks.index') }}"
-                       class="nav-link {{ request()->routeIs('tasks.*') ? 'active' : '' }}">
-                        Tasks
-                    </a>
-                @endauth
-            </nav>
+                        <a href="{{ route('projects.index') }}"
+                           class="nav-link {{ request()->routeIs('projects.*') ? 'active' : '' }}">
+                            Projects
+                        </a>
 
-            <!-- User Actions -->
-            <div class="header-actions">
-                @auth
-                    <a href="{{ route('profile.edit') }}" class="user-profile">
-                        <span class="user-avatar">
-                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                        </span>
+                        <a href="{{ route('tasks.index') }}"
+                           class="nav-link {{ request()->routeIs('tasks.*') ? 'active' : '' }}">
+                            Tasks
+                        </a>
+                    @endauth
+                </nav>
 
-                        <span class="user-name">
-                            {{ auth()->user()->name }}
-                        </span>
-                    </a>
+                {{-- User Actions --}}
+                <div class="header-actions">
+                    @auth
+                        <a href="{{ route('profile.edit') }}" class="user-profile">
+                            <span class="user-avatar">
+                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                            </span>
 
-                    <form action="{{ route('logout') }}" method="POST">
-                        @csrf
+                            <span class="user-name">
+                                {{ auth()->user()->name }}
+                            </span>
+                        </a>
 
-                        <button type="submit" class="logout-button">
-                            Logout
-                        </button>
-                    </form>
-                @else
-                    <a href="{{ route('login') }}" class="nav-link">
-                        Login
-                    </a>
+                        <form action="{{ route('logout') }}" method="POST">
+                            @csrf
 
-                    <a href="{{ route('register') }}" class="login-button">
-                        Get Started
-                    </a>
-                @endauth
-            </div>
+                            <button type="submit" class="logout-button">
+                                Logout
+                            </button>
+                        </form>
+                    @else
+                        <a href="{{ route('login') }}" class="nav-link">
+                            Login
+                        </a>
+
+                        <a href="{{ route('register') }}" class="login-button">
+                            Get Started
+                        </a>
+                    @endauth
+                </div>
+
+            @endunless
 
         </div>
     </div>
 
-    <!-- Main Page Content -->
-    <main class="container">
+    {{-- Main Page Content --}}
+    <main class="{{ View::hasSection('oauth-page') ? 'w-full px-0' : 'container' }}">
         @yield('content')
     </main>
 

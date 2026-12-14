@@ -12,8 +12,10 @@
             <p>Manage all your projects in one place.</p>
         </div>
 
-        <a href="{{ route('projects.create') }}" class="btn">
-            + New Project
+        <a href="{{ route('projects.create') }}"
+            class="btn"
+            style="background: #2563eb; color: #ffffff; font-weight: 600;">
+                + Add New Project
         </a>
     </div>
 
