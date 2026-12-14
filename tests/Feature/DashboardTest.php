@@ -2,10 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Project;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
 class DashboardTest extends TestCase
 {
     use RefreshDatabase;
@@ -19,27 +20,56 @@ class DashboardTest extends TestCase
         $this->user = User::factory()->create();
 
         $this->actingAs($this->user);
+
+        $this->withSession([
+            'oauth_tokens' => [
+                'access_token' => 'test-access-token',
+                'refresh_token' => 'test-refresh-token',
+            ],
+        ]);
     }
+
+    private function fakeDashboardApi(array $data = []): void
+    {
+        $defaultData = [
+            'total_projects' => 0,
+            'total_tasks' => 0,
+            'pending_tasks' => 0,
+            'in_progress_tasks' => 0,
+            'completed_tasks' => 0,
+            'recent_projects' => [],
+            'recent_tasks' => [],
+        ];
+
+        Http::fake([
+            rtrim(config('app.url'), '/') . '/api/dashboard' =>
+                Http::response(array_merge($defaultData, $data), 200),
+        ]);
+    }
+
     public function test_dashboard_loads_successfully(): void
     {
+        $this->fakeDashboardApi();
+
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertOk();
+        $response->assertViewIs('dashboard');
     }
 
     public function test_dashboard_displays_correct_statistics(): void
     {
-        $project = $this->user->projects()->create([
-            'name' => 'Test Project',
-        ]);
-
-        $project->tasks()->createMany([
-            ['title' => 'Pending Task', 'status' => 'Pending'],
-            ['title' => 'In Progress Task', 'status' => 'In Progress'],
-            ['title' => 'Completed Task', 'status' => 'Completed'],
+        $this->fakeDashboardApi([
+            'total_projects' => 1,
+            'total_tasks' => 3,
+            'pending_tasks' => 1,
+            'in_progress_tasks' => 1,
+            'completed_tasks' => 1,
         ]);
 
         $response = $this->get('/');
+
+        $response->assertOk();
 
         $response->assertViewHas('totalProjects', 1);
         $response->assertViewHas('totalTasks', 3);
@@ -50,56 +80,73 @@ class DashboardTest extends TestCase
 
     public function test_dashboard_displays_recent_projects_and_tasks(): void
     {
-        $project = $this->user->projects()->create([
-            'name' => 'Recent Test Project',
-        ]);
-
-        $project->tasks()->create([
-            'title' => 'Recent Test Task',
-            'status' => 'Pending',
+        $this->fakeDashboardApi([
+            'recent_projects' => [
+                [
+                    'id' => 1,
+                    'name' => 'Recent Test Project',
+                    'description' => 'Test description',
+                    'tasks_count' => 1,
+                ],
+            ],
+            'recent_tasks' => [
+                [
+                    'id' => 1,
+                    'title' => 'Recent Test Task',
+                    'status' => 'Pending',
+                    'project' => [
+                        'id' => 1,
+                        'name' => 'Recent Test Project',
+                    ],
+                ],
+            ],
         ]);
 
         $response = $this->get('/');
 
+        $response->assertOk();
         $response->assertSee('Recent Test Project');
         $response->assertSee('Recent Test Task');
     }
-    public function test_dashboard_displays_only_the_authenticated_users_data(): void
+
+    public function test_dashboard_displays_only_records_returned_by_the_api(): void
     {
-        // Create a project and tasks for the logged-in user.
-        $ownProject = $this->user->projects()->create([
-            'name' => 'My Project',
-        ]);
-
-        $ownProject->tasks()->create([
-            'title' => 'My Task',
-            'status' => 'Pending',
-        ]);
-
-        // Create another user and their project and task.
-        $otherUser = User::factory()->create();
-
-        $otherProject = $otherUser->projects()->create([
-            'name' => 'Other User Project',
-        ]);
-
-        $otherProject->tasks()->create([
-            'title' => 'Other User Task',
-            'status' => 'Completed',
+        $this->fakeDashboardApi([
+            'total_projects' => 1,
+            'total_tasks' => 1,
+            'pending_tasks' => 1,
+            'in_progress_tasks' => 0,
+            'completed_tasks' => 0,
+            'recent_projects' => [
+                [
+                    'id' => 1,
+                    'name' => 'My Project',
+                    'tasks_count' => 1,
+                ],
+            ],
+            'recent_tasks' => [
+                [
+                    'id' => 1,
+                    'title' => 'My Task',
+                    'status' => 'Pending',
+                    'project' => [
+                        'id' => 1,
+                        'name' => 'My Project',
+                    ],
+                ],
+            ],
         ]);
 
         $response = $this->get(route('dashboard'));
 
-        $response->assertStatus(200);
+        $response->assertOk();
 
-        // Only the authenticated user's statistics should be counted.
         $response->assertViewHas('totalProjects', 1);
         $response->assertViewHas('totalTasks', 1);
         $response->assertViewHas('pendingTasks', 1);
         $response->assertViewHas('inProgressTasks', 0);
         $response->assertViewHas('completedTasks', 0);
 
-        // Only the authenticated user's records should be displayed.
         $response->assertSee('My Project');
         $response->assertSee('My Task');
         $response->assertDontSee('Other User Project');

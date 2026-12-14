@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Dashboard')
@@ -61,17 +62,17 @@
         @forelse($recentProjects as $project)
             <div class="recent-card">
                 <h3>
-                    <a href="{{ route('projects.show', $project) }}">
+                    <a href="{{ route('projects.show', ['project' => $project->id]) }}">
                         {{ $project->name }}
                     </a>
                 </h3>
 
-                <p>{{ $project->description }}</p>
+                <p>{{ $project->description ?? '' }}</p>
 
-                <p>{{ $project->tasks_count }} Tasks</p>
+                <p>{{ $project->tasks_count ?? 0 }} Tasks</p>
 
                 <div class="actions">
-                    <a href="{{ route('projects.show', $project) }}"
+                    <a href="{{ route('projects.show', ['project' => $project->id]) }}"
                        class="btn">View Project</a>
                 </div>
             </div>
@@ -95,7 +96,7 @@
         @forelse($recentTasks as $task)
             <div class="recent-card">
                 <h3>
-                    <a href="{{ route('tasks.show', $task) }}">
+                    <a href="{{ route('tasks.show', ['task' => $task->id]) }}">
                         {{ $task->title }}
                     </a>
                 </h3>
@@ -111,7 +112,7 @@
                 </p>
 
                 <div class="actions">
-                    <a href="{{ route('tasks.show', $task) }}"
+                    <a href="{{ route('tasks.show', ['task' => $task->id]) }}"
                        class="btn">View Task</a>
                 </div>
             </div>
@@ -123,4 +124,5 @@
     </div>
 
 </div>
+
 @endsection

@@ -156,7 +156,7 @@ class OAuthSecurityTest extends TestCase
                 ],
             ])
             ->post('/oauth/revoke')
-            ->assertRedirect(route('dashboard'))
+            ->assertRedirect(route('login'))
             ->assertSessionMissing('oauth_tokens');
 
         $this->assertDatabaseHas('oauth_access_tokens', [

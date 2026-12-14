@@ -2,52 +2,32 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Task;
+use App\Services\OAuthApiClient;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, OAuthApiClient $apiClient): View
     {
-        $user = $request->user();
+        $response = $apiClient->send(
+            $request,
+            'GET',
+            'dashboard'
+        );
 
-        // Retrieve only tasks belonging to the user's projects.
-        $userTasks = Task::whereHas('project', function ($query) use ($user) {
-            $query->where('user_id', $user->id);
-        });
+        abort_unless($response->successful(), $response->status());
 
-        // Project statistics.
-        $totalProjects = $user->projects()->count();
+        $data = $response->object();
 
-        // Task statistics.
-        $totalTasks = (clone $userTasks)->count();
+        $totalProjects = $data->total_projects ?? 0;
+        $totalTasks = $data->total_tasks ?? 0;
+        $pendingTasks = $data->pending_tasks ?? 0;
+        $inProgressTasks = $data->in_progress_tasks ?? 0;
+        $completedTasks = $data->completed_tasks ?? 0;
 
-        $pendingTasks = (clone $userTasks)
-            ->where('status', 'Pending')
-            ->count();
-
-        $inProgressTasks = (clone $userTasks)
-            ->where('status', 'In Progress')
-            ->count();
-
-        $completedTasks = (clone $userTasks)
-            ->where('status', 'Completed')
-            ->count();
-
-        // Five most recently created projects.
-        $recentProjects = $user->projects()
-            ->withCount('tasks')
-            ->latest()
-            ->take(5)
-            ->get();
-
-        // Five most recently created tasks.
-        $recentTasks = (clone $userTasks)
-            ->with('project')
-            ->latest()
-            ->take(5)
-            ->get();
+        $recentProjects = collect($data->recent_projects ?? []);
+        $recentTasks = collect($data->recent_tasks ?? []);
 
         return view('dashboard', compact(
             'totalProjects',

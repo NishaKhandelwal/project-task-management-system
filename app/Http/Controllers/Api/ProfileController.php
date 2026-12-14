@@ -58,12 +58,41 @@ class ProfileController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $request->user()->update([
+        $user = $request->user();
+
+        $user->update([
             'password' => Hash::make($validated['password']),
         ]);
 
+        // Revoke all existing access and refresh tokens.
+        foreach ($user->tokens as $token) {
+            $token->refreshToken?->revoke();
+            $token->revoke();
+        }
+
         return response()->json([
             'message' => 'Password updated successfully.',
+        ], 200);
+    }
+    // Delete the authenticated user's account
+    public function destroy(Request $request)
+    {
+        $request->validate([
+            'current_password' => ['required', 'current_password:api'],
+        ]);
+
+        $user = $request->user();
+
+        // Revoke all access and refresh tokens before deletion.
+        foreach ($user->tokens as $token) {
+            $token->refreshToken?->revoke();
+            $token->revoke();
+        }
+
+        $user->delete();
+
+        return response()->json([
+            'message' => 'Account deleted successfully.',
         ], 200);
     }
 }

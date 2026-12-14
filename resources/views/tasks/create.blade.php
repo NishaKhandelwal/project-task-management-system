@@ -45,13 +45,13 @@
 
         <label>Status</label>
         <select name="status">
-            <option value="Pending">Pending</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Completed">Completed</option>
+            <option value="Pending" {{ old('status', 'Pending') == 'Pending' ? 'selected' : '' }}>Pending</option>
+            <option value="In Progress" {{ old('status', 'In Progress') == 'In Progress' ? 'selected' : '' }}>In Progress</option>
+            <option value="Completed" {{ old('status', 'Completed') == 'Completed' ? 'selected' : '' }}>Completed</option>
         </select>
 
         <label>Due Date</label>
-        <input type="date" name="due_date">
+        <input type="date" name="due_date" value="{{ old('due_date') }}">
 
         <x-button type="submit">Save Task</x-button>
 

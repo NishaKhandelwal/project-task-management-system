@@ -6,7 +6,7 @@
 
 <div class="page-header">     <h1>Edit Project</h1> </div>
 
-<div class="card">     <form action="{{ route('projects.update', $project) }}" method="POST">         @csrf         @method('PUT')
+<div class="card">     <form action="{{ route('projects.update', $project->id) }}" method="POST">         @csrf         @method('PUT')
 
     <div class="form-group">
         <label for="name">Project Name</label>
@@ -41,7 +41,7 @@
     <div class="actions">
         <button type="submit" class="btn">Update Project</button>
 
-        <a href="{{ route('projects.show', $project) }}"
+        <a href="{{ route('projects.show', $project->id) }}"
            class="btn btn-secondary">
             Cancel
         </a>

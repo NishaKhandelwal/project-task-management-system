@@ -32,9 +32,9 @@ Route::name('api.')->group(function () {
         Route::post('/oauth/revoke', [OAuthController::class, 'revoke'])
             ->name('oauth.revoke');
         // Profile: read permission
-Route::get('/profile', [ProfileController::class, 'show'])
-    ->middleware(CheckToken::using('user:read'))
-    ->name('profile.show');
+        Route::get('/profile', [ProfileController::class, 'show'])
+            ->middleware(CheckToken::using('user:read'))
+            ->name('profile.show');
 
         // Profile: write permission
         Route::middleware(CheckToken::using('user:write'))->group(function () {
@@ -44,6 +44,8 @@ Route::get('/profile', [ProfileController::class, 'show'])
 
             Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
                 ->name('profile.password.update');
+            Route::delete('/profile', [ProfileController::class, 'destroy'])
+                ->name('profile.destroy');
 
         });
         // User information: read permission

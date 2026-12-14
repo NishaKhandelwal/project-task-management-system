@@ -2,26 +2,47 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Project;
 use App\Http\Requests\StoreProjectRequest;
-use Illuminate\Http\RedirectResponse;
+use App\Services\OAuthApiClient;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class ProjectController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, OAuthApiClient $apiClient): View
     {
-        $query = $request->user()->projects()
-            ->withCount('tasks');
+        $response = $apiClient->send(
+            $request,
+            'GET',
+            'projects',
+            $request->only('search', 'page')
+        );
 
-        if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%');
-        }
+        abort_unless($response->successful(), $response->status());
 
-        $projects = $query->latest()
-            ->paginate(10)
-            ->withQueryString();
+        $pagination = $response->object()->projects;
+
+        $projectData = collect($pagination->data)->map(function ($project) {
+            $project = (object) $project;
+
+            // Ensure the project ID is a scalar route parameter.
+            $project->id = data_get($project, 'id.id', data_get($project, 'id'));
+
+            return $project;
+        });
+
+        $projects = new LengthAwarePaginator(
+            $projectData,
+            $pagination->total,
+            $pagination->per_page,
+            $pagination->current_page,
+            [
+                'path' => route('projects.index'),
+                'query' => $request->query(),
+            ]
+        );
 
         return view('projects.index', compact('projects'));
     }
@@ -31,40 +52,86 @@ class ProjectController extends Controller
         return view('projects.create');
     }
 
-    public function store(StoreProjectRequest $request): RedirectResponse
-    {
-        $request->user()->projects()->create($request->validated());
+    public function store(
+        StoreProjectRequest $request,
+        OAuthApiClient $apiClient
+    ): RedirectResponse {
+        $response = $apiClient->send(
+            $request,
+            'POST',
+            'projects',
+            [],
+            $request->validated()
+        );
+
+        if ($response->status() === 422) {
+            return back()
+                ->withErrors($response->json('errors') ?? [])
+                ->withInput();
+        }
+
+        abort_unless($response->successful(), $response->status());
 
         return redirect()->route('projects.index')
             ->with('success', 'Project created successfully!');
     }
 
-    public function show(Request $request, Project $project): View
-    {
-        $project = $request->user()->projects()
-            ->findOrFail($project->id);
+    public function show(
+        Request $request,
+        string $project,
+        OAuthApiClient $apiClient
+    ): View {
+        $response = $apiClient->send(
+            $request,
+            'GET',
+            "projects/{$project}"
+        );
 
-        $project->load('tasks');
+        abort_unless($response->successful(), $response->status());
+
+        $project = (object) $response->object()->project;
 
         return view('projects.show', compact('project'));
     }
 
-    public function edit(Request $request, Project $project): View
-    {
-        $project = $request->user()->projects()
-            ->findOrFail($project->id);
+    public function edit(
+        Request $request,
+        string $project,
+        OAuthApiClient $apiClient
+    ): View {
+        $response = $apiClient->send(
+            $request,
+            'GET',
+            "projects/{$project}"
+        );
+
+        abort_unless($response->successful(), $response->status());
+
+        $project = (object) $response->object()->project;
 
         return view('projects.edit', compact('project'));
     }
 
     public function update(
         StoreProjectRequest $request,
-        Project $project
+        string $project,
+        OAuthApiClient $apiClient
     ): RedirectResponse {
-        $project = $request->user()->projects()
-            ->findOrFail($project->id);
+        $response = $apiClient->send(
+            $request,
+            'PUT',
+            "projects/{$project}",
+            [],
+            $request->validated()
+        );
 
-        $project->update($request->validated());
+        if ($response->status() === 422) {
+            return back()
+                ->withErrors($response->json('errors') ?? [])
+                ->withInput();
+        }
+
+        abort_unless($response->successful(), $response->status());
 
         return redirect()->route('projects.show', $project)
             ->with('success', 'Project updated successfully!');
@@ -72,17 +139,21 @@ class ProjectController extends Controller
 
     public function destroy(
         Request $request,
-        Project $project
+        string $project,
+        OAuthApiClient $apiClient
     ): RedirectResponse {
-        $project = $request->user()->projects()
-            ->findOrFail($project->id);
+        $response = $apiClient->send(
+            $request,
+            'DELETE',
+            "projects/{$project}"
+        );
 
-        if ($project->tasks()->exists()) {
+        if ($response->status() === 422) {
             return redirect()->route('projects.index')
-                ->with('error', 'Cannot delete a project that has tasks. Delete or move its tasks first.');
+                ->with('error', $response->json('message'));
         }
 
-        $project->delete();
+        abort_unless($response->successful(), $response->status());
 
         return redirect()->route('projects.index')
             ->with('success', 'Project deleted successfully!');

@@ -2,27 +2,21 @@
 
 A web-based application built with **Laravel 13, PHP, MySQL and Blade** that allows authenticated users to manage projects, organize tasks, track progress and monitor activity through a dashboard.
 
-Supports **session-based web authentication** and **REST API authentication using Laravel Passport**.
+The application uses **Laravel Passport** for OAuth 2.0 authorization and a **Backend-for-Frontend (BFF)** architecture to connect the Blade interface to a protected REST API.
 
 ## Features
 
 - **Authentication:** Registration, login, logout, password reset and profile management.
+- **OAuth 2.0 Authorization:** Authorization Code flow with PKCE using Laravel Passport.
+- **Backend-for-Frontend:** Blade pages communicate with the REST API through Laravel web controllers.
+- **Secure Token Handling:** OAuth access and refresh tokens are stored server-side in the Laravel session rather than exposed to browser JavaScript.
+- **Token Management:** Automatic access-token refresh, refresh-token rotation and token revocation.
 - **Dashboard:** Project and task statistics, status summaries and recent activity.
 - **Project Management:** Create, view, update and delete projects with user-specific ownership.
-- **Task Management:** Manage tasks, assign them to projects, update status and set due dates.
+- **Task Management:** Manage tasks, associate them with projects, update status and set due dates.
 - **Search & Filtering:** Search projects and tasks, filter tasks by status or project, and paginate results.
-- **Authorization:** Restrict access to projects and tasks based on authenticated user ownership.
-- **REST API:** Token-based authentication and CRUD operations for projects and tasks.
-- **Validation & UI:** Form Request validation, reusable Blade components and responsive interface.
-
-### Automated Testing
-- Automated tests using Laravel's testing framework and PHPUnit.
-- Feature tests for project and task CRUD operations.
-- Validation and project-task relationship tests.
-- Dashboard loading and statistics tests.
-- Search and filtering tests.
-- Pagination and query parameter preservation tests.
-- SQLite in-memory database for isolated test execution.
+- **Authorization:** Passport API authentication, scope-based permissions and user-specific data ownership.
+- **Validation & UI:** Request validation, reusable Blade components and a responsive interface.
 
 ## Technology Stack
 
@@ -32,9 +26,34 @@ Supports **session-based web authentication** and **REST API authentication usin
 | Laravel 13 | Application framework |
 | MySQL | Database |
 | Blade, HTML, CSS, JavaScript | Frontend |
-| Laravel Passport | API authentication |
-| Vite | Frontend assets |
+| Laravel Passport | OAuth 2.0 and API authentication |
+| Laravel HTTP Client | Communication between the BFF and API |
+| Vite | Frontend asset management |
 | PHPUnit | Automated testing |
+
+## Application Architecture
+
+The application follows a Backend-for-Frontend (BFF) approach.
+
+1. The user interacts with the Laravel Blade frontend.
+2. Laravel web routes use session-based authentication.
+3. OAuth Authorization Code with PKCE is used to authorize the application through Passport.
+4. The access token and refresh token are stored in the server-side Laravel session.
+5. Web controllers use a dedicated API client service to send authenticated requests to the REST API.
+6. The API validates the Passport bearer token, checks the required scope and enforces user ownership.
+7. API responses are returned to the web controllers and rendered through Blade views.
+
+The browser does not directly receive or manage Passport access and refresh tokens.
+
+### Authentication and Token Lifecycle
+
+- The OAuth authorization flow uses a state parameter and PKCE.
+- Protected web routes require both Laravel authentication and a valid OAuth session.
+- The API uses Passport bearer-token authentication.
+- The API client automatically attempts token refresh when an access token is rejected.
+- Refresh-token rotation is handled when a new access token is issued.
+- Revocation invalidates the relevant Passport access and refresh tokens.
+- Password changes and account deletion revoke the user's existing Passport tokens.
 
 ## Database Relationships
 
@@ -46,37 +65,48 @@ Tasks are associated with users through their projects. Queries are scoped to th
 
 ## REST API
 
-All API endpoints use the `/api` prefix.
+All application API endpoints use the `/api` prefix.
 
-### Authentication
+### Profile
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/login` | Authenticate and generate a token |
-| POST | `/api/logout` | Revoke the current token |
-| GET | `/api/user` | Get authenticated user |
+| GET | `/api/profile` | Retrieve the authenticated user's profile |
+| PUT | `/api/profile` | Update profile information |
+| PUT | `/api/profile/password` | Change the account password |
+| DELETE | `/api/profile` | Delete the account |
+
+### Dashboard
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/dashboard` | Retrieve dashboard statistics and recent activity |
 
 ### Projects
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/projects` | List projects |
-| POST | `/api/projects` | Create project |
-| GET | `/api/projects/{id}` | View project |
-| PUT/PATCH | `/api/projects/{id}` | Update project |
-| DELETE | `/api/projects/{id}` | Delete project |
+| GET | `/api/projects` | List the authenticated user's projects |
+| POST | `/api/projects` | Create a project |
+| GET | `/api/projects/{id}` | View a project |
+| PUT/PATCH | `/api/projects/{id}` | Update a project |
+| DELETE | `/api/projects/{id}` | Delete a project |
 
 ### Tasks
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/tasks` | List tasks |
-| POST | `/api/tasks` | Create task |
-| GET | `/api/tasks/{id}` | View task |
-| PUT/PATCH | `/api/tasks/{id}` | Update task |
-| DELETE | `/api/tasks/{id}` | Delete task |
+| GET | `/api/tasks` | List the authenticated user's tasks |
+| POST | `/api/tasks` | Create a task |
+| GET | `/api/tasks/{id}` | View a task |
+| PUT/PATCH | `/api/tasks/{id}` | Update a task |
+| DELETE | `/api/tasks/{id}` | Delete a task |
 
-Protected endpoints require a Passport bearer token.
+The task listing endpoint supports `search`, `status`, `project_id` and pagination query parameters.
+
+### API Authentication and Scopes
+
+Protected API endpoints require a valid Passport bearer token.
 
 Include the token in the request header:
 
@@ -85,7 +115,16 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 Accept: application/json
 ```
 
-The task listing endpoint supports `search`, `status`, `project_id` and `page` query parameters.
+The application uses the following OAuth scopes:
+
+| Scope | Permission |
+|---|---|
+| `user:read` | Read account information |
+| `user:write` | Update account information |
+| `projects:read` | Read projects |
+| `projects:write` | Create, update and delete projects |
+| `tasks:read` | Read tasks |
+| `tasks:write` | Create, update and delete tasks |
 
 ## Getting Started
 
@@ -103,10 +142,10 @@ The task listing endpoint supports `search`, `status`, `project_id` and `page` q
 
    ```bash
    git clone <repository-url>
-   cd project-task-management-system
+   cd example-app
    ```
 
-2. Install dependencies:
+2. Install PHP and frontend dependencies:
 
    ```bash
    composer install
@@ -125,7 +164,7 @@ The task listing endpoint supports `search`, `status`, `project_id` and `page` q
    php artisan key:generate
    ```
 
-5. Configure your MySQL database in `.env` and create the database.
+5. Configure the MySQL database in `.env` and create the database.
 
 6. Run migrations:
 
@@ -133,71 +172,77 @@ The task listing endpoint supports `search`, `status`, `project_id` and `page` q
    php artisan migrate
    ```
 
-7. Install Passport if it has not already been configured:
+7. Configure Laravel Passport and its OAuth public client. Set the OAuth client ID and endpoint URLs in `.env` according to the application's `config/services.php` configuration.
 
-   ```bash
-   php artisan install:api --passport
+   The OAuth client must support Authorization Code with PKCE. Use the configured client rather than creating an additional personal access client.
+
+   Configure the following environment variables:
+
+   ```env
+   APP_URL=http://example-app.test
+
+   OAUTH_CLIENT_ID=your-public-client-id
+   OAUTH_REDIRECT_URI=http://example-app.test/oauth/callback
+   OAUTH_AUTHORIZE_URL=http://example-app.test/oauth/authorize
+   OAUTH_TOKEN_URL=http://example-app.test/oauth/token
    ```
 
-   Ensure a personal access client exists:
+8. Configure the local web server to serve the Laravel `public` directory. For a Laragon setup, configure the project virtual host and use:
 
-   ```bash
-   php artisan passport:client --personal
+   ```text
+   http://example-app.test
    ```
 
-8. Start the application:
-
-   ```bash
-   php artisan serve
-   ```
-
-9. In another terminal, start Vite:
+9. Start Vite in a separate terminal:
 
    ```bash
    npm run dev
    ```
 
-10. Open `http://127.0.0.1:8000`.
+10. Open the application in your browser and register or log in.
 
 ## Automated Testing
 
-The project includes feature tests covering authentication, CRUD operations, validation, ownership restrictions, API endpoints, search and filtering.
+The project includes automated feature and unit tests covering authentication, OAuth security, API communication, CRUD operations, validation, ownership restrictions, dashboard functionality, search, filtering and pagination.
 
-Run all tests:
+Run the complete test suite:
 
 ```bash
 php artisan test
 ```
 
-Run specific test suites:
+Run individual test files:
 
 ```bash
 php artisan test tests/Feature/ProjectTest.php
 php artisan test tests/Feature/TaskTest.php
-php artisan test tests/Feature/Api
+php artisan test tests/Feature/OAuthSecurityTest.php
+php artisan test tests/Unit/OAuthApiClientTest.php
 ```
 
-Tests use an in-memory SQLite database configured in `phpunit.xml`.
+Tests use an in-memory SQLite database where configured, allowing isolated test execution without modifying the development database.
 
 ## Project Status
 
 - Web authentication and profile management
 - Project and task CRUD operations
-- User ownership and authorization
+- User-specific data ownership and authorization
 - Dashboard, search, filtering and pagination
-- Laravel Passport integration and token management
-- REST API for projects and tasks
-- Automated feature tests
-
-**Current implementation and automated test suite completed.**
+- Laravel Passport OAuth 2.0 integration
+- Authorization Code flow with PKCE
+- Server-side token storage using the BFF architecture
+- REST API for dashboard, profile, projects and tasks
+- API scope-based authorization
+- Automatic token refresh and revocation
+- Automated feature and unit tests
 
 ## Future Enhancements
 
 - Role-based access control
-- API token scopes and permissions
 - API documentation
 - Additional dashboard analytics
+- Expanded API integration and testing
 
 ---
 
-Developed as a practical project to explore Laravel MVC architecture, Eloquent ORM, middleware, authentication, REST API development and automated testing.
+Developed as a practical project to explore Laravel MVC architecture, Eloquent ORM, middleware, OAuth 2.0, Laravel Passport, Backend-for-Frontend architecture, REST API development and automated testing.

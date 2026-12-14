@@ -6,7 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
-
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 class OAuthController extends Controller
 {
     /**
@@ -40,7 +41,7 @@ class OAuthController extends Controller
             'client_id' => config('services.oauth_demo.client_id'),
             'redirect_uri' => config('services.oauth_demo.redirect_uri'),
             'response_type' => 'code',
-            'scope' => 'user:read projects:read tasks:read',
+            'scope' => 'user:read user:write projects:read projects:write tasks:read tasks:write',
             'state' => $state,
             'code_challenge' => $codeChallenge,
             'code_challenge_method' => 'S256',
@@ -104,8 +105,10 @@ class OAuthController extends Controller
                 'response' => $response->json(),
             ]);
 
-            return redirect()->route('oauth.start')
-                ->with('error', 'Unable to obtain OAuth tokens.');
+            return $this->endOAuthSession(
+                $request,
+                'Unable to obtain OAuth tokens. Please log in and try again.'
+            );
         }
 
         $tokens = $response->json();
@@ -114,8 +117,10 @@ class OAuthController extends Controller
             empty($tokens['access_token']) ||
             empty($tokens['refresh_token'])
         ) {
-            return redirect()->route('oauth.start')
-                ->with('error', 'Passport returned an incomplete token response.');
+            return $this->endOAuthSession(
+                $request,
+                'Passport returned an incomplete token response. Please try again.'
+            );
         }
 
         // Locate the issued Passport token.
@@ -124,8 +129,10 @@ class OAuthController extends Controller
         if (! $passportToken) {
             Log::error('OAuth token was issued but its database record could not be located.');
 
-            return redirect()->route('oauth.start')
-                ->with('error', 'Unable to locate the issued OAuth token.');
+            return $this->endOAuthSession(
+                $request,
+                'Unable to complete OAuth authorization. Please try again.'
+            );
         }
 
         // Store tokens on the server side.
@@ -172,9 +179,9 @@ class OAuthController extends Controller
             ),
             'expiresAt' => $expiresAt,
             'scopes' => [
-                'View your account information',
-                'View your projects',
-                'View your tasks',
+                'View and update your account information',
+                'View and manage your projects',
+                'View and manage your tasks',
             ],
             
 
@@ -201,16 +208,7 @@ class OAuthController extends Controller
 
         // These POST requests should be rejected by scope middleware.
         // They should not reach the controller or create any records.
-        $projectWriteResponse = Http::withToken($accessToken)
-            ->acceptJson()
-            ->timeout(10)
-            ->post(config('app.url') . '/api/projects', []);
-
-        $taskWriteResponse = Http::withToken($accessToken)
-            ->acceptJson()
-            ->timeout(10)
-            ->post(config('app.url') . '/api/tasks', []);
-
+        
         return response()->json([
             'user_read' => [
                 'status' => $userResponse->status(),
@@ -323,14 +321,13 @@ class OAuthController extends Controller
     }
 
 
-    public function revoke(Request $request)
+    public function revoke(Request $request): RedirectResponse
     {
         $tokens = $request->session()->get('oauth_tokens', []);
 
         $tokenId = $tokens['token_id'] ?? null;
 
-        if ($tokenId) {
-            // Find only the current user's token belonging to this OAuth client.
+        if ($tokenId && $request->user()) {
             $passportToken = $request->user()
                 ->tokens()
                 ->whereKey($tokenId)
@@ -338,19 +335,26 @@ class OAuthController extends Controller
                 ->first();
 
             if ($passportToken && ! $passportToken->revoked) {
-                // Revoke the access token.
-                $passportToken->revoke();
-
-                // Revoke its associated refresh token.
                 $passportToken->refreshToken?->revoke();
+                $passportToken->revoke();
             }
         }
 
-        // Remove the locally stored OAuth credentials.
-        $request->session()->forget('oauth_tokens');
+        return $this->endOAuthSession(
+            $request,
+            'OAuth authorization has been revoked. Please log in again to use the application.'
+        );
+    }
+    private function endOAuthSession(
+        Request $request,
+        string $message
+    ): RedirectResponse {
+        Auth::guard('web')->logout();
 
-        return redirect()->route('dashboard')
-            ->with('success', 'OAuth authorization has been revoked successfully.');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('error', $message);
     }
 
 

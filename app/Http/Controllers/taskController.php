@@ -2,58 +2,79 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Task;
-use App\Models\Project;
 use App\Http\Requests\StoreTaskRequest;
+use App\Services\OAuthApiClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
-
-class taskController extends Controller
+use Illuminate\Support\Carbon;
+class TaskController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, OAuthApiClient $apiClient): View
     {
-        $user = $request->user();
+        $response = $apiClient->send(
+            $request,
+            'GET',
+            'tasks',
+            $request->only('search', 'status', 'project_id', 'page')
+        );
 
-        // Retrieve tasks only from projects owned by the logged-in user.
-        $query = Task::whereHas('project', function ($projectQuery) use ($user) {
-            $projectQuery->where('user_id', $user->id);
-        })->with('project');
+        abort_unless($response->successful(), $response->status());
 
-        // Search tasks by title.
-        if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%');
-        }
+        $data = $response->object();
 
-        // Filter tasks by status.
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
+        $pagination = $data->tasks;
 
-        // Filter tasks by project.
-        if ($request->filled('project_id')) {
-            $query->where('project_id', $request->project_id);
-        }
+        $tasks = new LengthAwarePaginator(
+            collect($pagination->data),
+            $pagination->total,
+            $pagination->per_page,
+            $pagination->current_page,
+            [
+                'path' => route('tasks.index'),
+                'query' => $request->query(),
+            ]
+        );
+        $tasks->getCollection()->transform(function ($task) {
+            $task->due_date = $task->due_date
+                ? Carbon::parse($task->due_date)
+                : null;
 
-        $tasks = $query->latest()
-            ->paginate(10)
-            ->withQueryString();
+            return $task;
+        });
+        // Fetch the user's projects for the filter dropdown.
+        $projectsResponse = $apiClient->send(
+            $request,
+            'GET',
+            'projects',
+            ['per_page' => 100]
+        );
 
-        // Show only the logged-in user's projects in the filter dropdown.
-        $projects = $user->projects()
-            ->orderBy('name')
-            ->get();
+        abort_unless(
+            $projectsResponse->successful(),
+            $projectsResponse->status()
+        );
+
+        $projects = collect($projectsResponse->object()->projects->data);
 
         return view('tasks.index', compact('tasks', 'projects'));
     }
 
-    public function create(Request $request): View
+    public function create(Request $request, OAuthApiClient $apiClient): View
     {
-        $projects = $request->user()->projects()
-            ->orderBy('name')
-            ->get();
+        $response = $apiClient->send(
+            $request,
+            'GET',
+            'projects',
+            ['per_page' => 100]
+        );
 
-        $selectedProjectId = request()->query('project_id');
+        abort_unless($response->successful(), $response->status());
+
+        $projects = collect($response->object()->projects->data);
+
+        $selectedProjectId = $request->query('project_id');
 
         return view('tasks.create', compact(
             'projects',
@@ -61,74 +82,130 @@ class taskController extends Controller
         ));
     }
 
-    public function store(StoreTaskRequest $request): RedirectResponse
-    {
-        $validated = $request->validated();
+    public function store(
+        StoreTaskRequest $request,
+        OAuthApiClient $apiClient
+    ): RedirectResponse {
+        $response = $apiClient->send(
+            $request,
+            'POST',
+            'tasks',
+            [],
+            $request->validated()
+        );
 
-        // Find the selected project within the user's own projects.
-        $project = $request->user()->projects()
-            ->findOrFail($validated['project_id']);
+        if ($response->status() === 422) {
+            return back()
+                ->withErrors($response->json('errors') ?? [])
+                ->withInput();
+        }
 
-        unset($validated['project_id']);
+        abort_unless($response->successful(), $response->status());
 
-        // Create the task through its owning project.
-        $project->tasks()->create($validated);
+        $task = $response->object()->task;
 
-        return redirect()->route('projects.show', $project)
+        return redirect()
+            ->route('projects.show', $task->project_id)
             ->with('success', 'Task created successfully!');
     }
 
-    public function edit(Request $request, Task $task): View
-    {
-        $task = $this->findOwnedTask($request, $task);
+    public function show(
+        Request $request,
+        string $task,
+        OAuthApiClient $apiClient
+    ): View {
+        $response = $apiClient->send(
+            $request,
+            'GET',
+            "tasks/{$task}"
+        );
 
-        $projects = $request->user()->projects()
-            ->orderBy('name')
-            ->get();
+        abort_unless($response->successful(), $response->status());
+
+        $task = (object) $response->object()->task;
+        $task->due_date = $task->due_date
+        ? Carbon::parse($task->due_date)
+        : null;
+        $task->created_at = Carbon::parse($task->created_at);
+        $task->updated_at = Carbon::parse($task->updated_at);
+        return view('tasks.show', compact('task'));
+    }
+
+    public function edit(
+        Request $request,
+        string $task,
+        OAuthApiClient $apiClient
+    ): View {
+        $response = $apiClient->send(
+            $request,
+            'GET',
+            "tasks/{$task}"
+        );
+
+        abort_unless($response->successful(), $response->status());
+
+        $task = (object) $response->object()->task;
+        $task->due_date = $task->due_date
+            ? Carbon::parse($task->due_date)
+            : null;
+        $projectsResponse = $apiClient->send(
+            $request,
+            'GET',
+            'projects',
+            ['per_page' => 100]
+        );
+
+        abort_unless(
+            $projectsResponse->successful(),
+            $projectsResponse->status()
+        );
+
+        $projects = collect($projectsResponse->object()->projects->data);
 
         return view('tasks.edit', compact('task', 'projects'));
     }
 
     public function update(
         StoreTaskRequest $request,
-        Task $task
+        string $task,
+        OAuthApiClient $apiClient
     ): RedirectResponse {
-        $task = $this->findOwnedTask($request, $task);
+        $response = $apiClient->send(
+            $request,
+            'PUT',
+            "tasks/{$task}",
+            [],
+            $request->validated()
+        );
 
-        $validated = $request->validated();
+        if ($response->status() === 422) {
+            return back()
+                ->withErrors($response->json('errors') ?? [])
+                ->withInput();
+        }
 
-        $task->update($validated);
+        abort_unless($response->successful(), $response->status());
 
-        return redirect()->route('tasks.show', $task)
+        return redirect()
+            ->route('tasks.show', $task)
             ->with('success', 'Task updated successfully!');
     }
 
-    public function destroy(Request $request, Task $task): RedirectResponse
-    {
-        $task = $this->findOwnedTask($request, $task);
+    public function destroy(
+        Request $request,
+        string $task,
+        OAuthApiClient $apiClient
+    ): RedirectResponse {
+        $response = $apiClient->send(
+            $request,
+            'DELETE',
+            "tasks/{$task}"
+        );
 
-        $task->delete();
+        abort_unless($response->successful(), $response->status());
 
-        return redirect()->route('tasks.index')
+        return redirect()
+            ->route('tasks.index')
             ->with('success', 'Task deleted successfully.');
-    }
-
-    public function show(Request $request, Task $task): View
-    {
-        $task = $this->findOwnedTask($request, $task);
-
-        $task->load('project');
-
-        return view('tasks.show', compact('task'));
-    }
-
-    /**
-     * Retrieve a task only if its project belongs to the current user.
-     */
-    private function findOwnedTask(Request $request, Task $task): Task
-    {
-        return Task::whereHas('project', function ($projectQuery) use ($request) {
-            $projectQuery->where('user_id', $request->user()->id);
-        })->findOrFail($task->id);
     }
 }
