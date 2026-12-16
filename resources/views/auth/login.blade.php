@@ -1,4 +1,3 @@
-
 <x-guest-layout>
     <div class="mb-6">
         <h2 class="text-2xl font-bold text-center" style="color: #172b4d;">
@@ -27,6 +26,7 @@
                 name="email"
                 :value="old('email')"
                 required
+                maxlength="255"
                 autofocus
                 autocomplete="username"
             />
@@ -35,17 +35,28 @@
         </div>
 
         <!-- Password -->
-        <div class="mt-4">
+        <div class="mt-4" x-data="{ showPassword: false }">
             <x-input-label for="password" :value="__('Password')" />
 
-            <x-text-input
-                id="password"
-                class="block mt-1 w-full"
-                type="password"
-                name="password"
-                required
-                autocomplete="current-password"
-            />
+            <div class="relative mt-1">
+                <x-text-input
+                    id="password"
+                    class="block w-full"
+                    x-bind:type="showPassword ? 'text' : 'password'"
+                    name="password"
+                    required
+                    autocomplete="current-password"
+                />
+
+                <button
+                    type="button"
+                    x-on:click="showPassword = !showPassword"
+                    x-text="showPassword ? 'Hide' : 'Show'"
+                    x-bind:aria-label="showPassword ? 'Hide password' : 'Show password'"
+                    class="absolute inset-y-0 right-0 flex items-center px-4 text-sm font-medium"
+                    style="color: #2563eb; background: transparent; border: none; cursor: pointer;"
+                ></button>
+            </div>
 
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>

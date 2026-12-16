@@ -23,6 +23,7 @@
                 name="name"
                 :value="old('name')"
                 required
+                maxlength="255"
                 autofocus
                 autocomplete="name"
             />
@@ -41,6 +42,7 @@
                 name="email"
                 :value="old('email')"
                 required
+                maxlength="255"
                 autocomplete="username"
             />
 

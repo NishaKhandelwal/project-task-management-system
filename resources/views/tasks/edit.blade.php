@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Edit Task')
@@ -18,57 +17,99 @@
 
         @csrf
         @method('PUT')
+
         <div class="form-group">
-        <label for="project_id">Project</label>
+            <label for="project_id">Project</label>
 
-        <select name="project_id" id="project_id" required>
-            <option value="">Select a Project</option>
+            <select name="project_id" id="project_id" required>
+                <option value="">Select a Project</option>
 
-            @foreach($projects as $project)
-                <option
-                    value="{{ $project->id }}"
-                    {{ old('project_id', $task->project_id) == $project->id ? 'selected' : '' }}
-                >
-                    {{ $project->name }}
+                @foreach($projects as $project)
+                    <option
+                        value="{{ $project->id }}"
+                        {{ old('project_id', $task->project_id) == $project->id ? 'selected' : '' }}
+                    >
+                        {{ $project->name }}
+                    </option>
+                @endforeach
+            </select>
+
+            @error('project_id')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="form-group">
+            <label for="title">Title</label>
+
+            <input
+                type="text"
+                name="title"
+                id="title"
+                value="{{ old('title', $task->title) }}"
+                required
+                maxlength="255"
+            >
+
+            @error('title')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+
+            <textarea
+                name="description"
+                id="description"
+            >{{ old('description', $task->description) }}</textarea>
+
+            @error('description')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="form-group">
+            <label for="status">Status</label>
+
+            <select name="status" id="status" required>
+
+                <option value="Pending"
+                    {{ old('status', $task->status) == 'Pending' ? 'selected' : '' }}>
+                    Pending
                 </option>
-            @endforeach
-        </select>
 
-        @error('project_id')
-            <small class="error-text">{{ $message }}</small>
-        @enderror
-    </div>
+                <option value="In Progress"
+                    {{ old('status', $task->status) == 'In Progress' ? 'selected' : '' }}>
+                    In Progress
+                </option>
 
-        <label>Title</label>
-        <input type="text" name="title"
-               value="{{ old('title', $task->title) }}">
+                <option value="Completed"
+                    {{ old('status', $task->status) == 'Completed' ? 'selected' : '' }}>
+                    Completed
+                </option>
 
-        <label>Description</label>
-        <textarea name="description">{{ old('description', $task->description) }}</textarea>
+            </select>
 
-        <label>Status</label>
-        <select name="status">
+            @error('status')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
 
-            <option value="Pending"
-                {{ old('status', $task->status) == 'Pending' ? 'selected' : '' }}>
-                Pending
-            </option>
+        <div class="form-group">
+            <label for="due_date">Due Date</label>
 
-            <option value="In Progress"
-                {{ old('status', $task->status) == 'In Progress' ? 'selected' : '' }}>
-                In Progress
-            </option>
+            <input
+                type="date"
+                name="due_date"
+                id="due_date"
+                value="{{ old('due_date', $task->due_date ? $task->due_date->format('Y-m-d') : '') }}"
+            >
 
-            <option value="Completed"
-                {{ old('status', $task->status) == 'Completed' ? 'selected' : '' }}>
-                Completed
-            </option>
-
-        </select>
-
-        <label>Due Date</label>
-        <input type="date" name="due_date"
-               value="{{ old('due_date', $task->due_date ? $task->due_date->format('Y-m-d') : '') }}">
+            @error('due_date')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
 
         <button type="submit">Update Task</button>
 
