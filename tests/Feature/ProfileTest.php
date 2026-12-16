@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
-
+use Illuminate\Support\Facades\Http;
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
@@ -14,8 +14,25 @@ class ProfileTest extends TestCase
     {
         $user = User::factory()->create();
 
+        Http::fake([
+            'example-app.test/api/profile' => Http::response([
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'email_verified_at' => $user->email_verified_at,
+                ],
+            ], 200),
+        ]);
+
         $response = $this
-            ->actingAs($user)
+            ->actingAs($user, 'web')
+            ->withSession([
+                'oauth_tokens' => [
+                    'access_token' => 'test-access-token',
+                    'refresh_token' => 'test-refresh-token',
+                ],
+            ])
             ->get('/profile');
 
         $response->assertOk();
@@ -25,8 +42,26 @@ class ProfileTest extends TestCase
     {
         $user = User::factory()->create();
 
+        Http::fake([
+            'example-app.test/api/profile' => Http::response([
+                'message' => 'Profile updated successfully.',
+                'user' => [
+                    'id' => $user->id,
+                    'name' => 'Test User',
+                    'email' => 'test@example.com',
+                    'email_verified_at' => null,
+                ],
+            ], 200),
+        ]);
+
         $response = $this
-            ->actingAs($user)
+            ->actingAs($user, 'web')
+            ->withSession([
+                'oauth_tokens' => [
+                    'access_token' => 'test-access-token',
+                    'refresh_token' => 'test-refresh-token',
+                ],
+            ])
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
@@ -36,37 +71,75 @@ class ProfileTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
-        $user->refresh();
-
-        $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
+        Http::assertSent(function ($request) {
+            return $request->method() === 'PUT'
+                && str_ends_with($request->url(), '/api/profile')
+                && $request['name'] === 'Test User'
+                && $request['email'] === 'test@example.com';
+        });
     }
-
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'email' => 'test@example.com',
+            'email_verified_at' => now(),
+        ]);
+
+        Http::fake([
+            'example-app.test/api/profile' => Http::response([
+                'message' => 'Profile updated successfully.',
+                'user' => [
+                    'id' => $user->id,
+                    'name' => 'Updated Name',
+                    'email' => 'test@example.com',
+                    'email_verified_at' => $user->email_verified_at,
+                ],
+            ], 200),
+        ]);
 
         $response = $this
-            ->actingAs($user)
+            ->actingAs($user, 'web')
+            ->withSession([
+                'oauth_tokens' => [
+                    'access_token' => 'test-access-token',
+                    'refresh_token' => 'test-refresh-token',
+                ],
+            ])
             ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => $user->email,
+                'name' => 'Updated Name',
+                'email' => 'test@example.com',
             ]);
 
         $response
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        Http::assertSent(function ($request) {
+            return $request->method() === 'PUT'
+                && str_ends_with($request->url(), '/api/profile')
+                && $request['email'] === 'test@example.com';
+        });
     }
+    
 
     public function test_user_can_delete_their_account(): void
     {
         $user = User::factory()->create();
 
+        Http::fake([
+            'example-app.test/api/profile' => Http::response([
+                'message' => 'Account deleted successfully.',
+            ], 200),
+        ]);
+
         $response = $this
-            ->actingAs($user)
+            ->actingAs($user, 'web')
+            ->withSession([
+                'oauth_tokens' => [
+                    'access_token' => 'test-access-token',
+                    'refresh_token' => 'test-refresh-token',
+                ],
+            ])
             ->delete('/profile', [
                 'password' => 'password',
             ]);
@@ -76,16 +149,37 @@ class ProfileTest extends TestCase
             ->assertRedirect('/');
 
         $this->assertGuest();
-        $this->assertNull($user->fresh());
-    }
 
+        Http::assertSent(function ($request) {
+            return $request->method() === 'DELETE'
+                && str_ends_with($request->url(), '/api/profile')
+                && $request['current_password'] === 'password';
+        });
+    }
     public function test_correct_password_must_be_provided_to_delete_account(): void
     {
         $user = User::factory()->create();
 
+        Http::fake([
+            'example-app.test/api/profile' => Http::response([
+                'message' => 'The current password is incorrect.',
+                'errors' => [
+                    'current_password' => [
+                        'The current password is incorrect.',
+                    ],
+                ],
+            ], 422),
+        ]);
+
         $response = $this
-            ->actingAs($user)
             ->from('/profile')
+            ->actingAs($user, 'web')
+            ->withSession([
+                'oauth_tokens' => [
+                    'access_token' => 'test-access-token',
+                    'refresh_token' => 'test-refresh-token',
+                ],
+            ])
             ->delete('/profile', [
                 'password' => 'wrong-password',
             ]);
@@ -94,6 +188,6 @@ class ProfileTest extends TestCase
             ->assertSessionHasErrorsIn('userDeletion', 'password')
             ->assertRedirect('/profile');
 
-        $this->assertNotNull($user->fresh());
+        $this->assertAuthenticatedAs($user, 'web');
     }
 }

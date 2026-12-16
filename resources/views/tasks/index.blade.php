@@ -12,7 +12,9 @@
             <p>View and manage all your tasks.</p>
         </div>
 
-        <a href="{{ route('tasks.create') }}" class="btn">
+        <a href="{{ route('tasks.create') }}"
+        class="btn"
+        style="background: #2563eb; color: #ffffff; font-weight: 600;">
             + Add New Task
         </a>
     </div>
@@ -83,7 +85,7 @@
 
                 {{-- Task Title --}}
                 <h3>
-                    <a href="{{ route('tasks.show', $task) }}">
+                    <a href="{{ route('tasks.show', $task->id) }}">
                         {{ $task->title }}
                     </a>
                 </h3>
@@ -98,7 +100,7 @@
                     <strong>Project:</strong>
 
                     @if($task->project)
-                        <a href="{{ route('projects.show', $task->project) }}">
+                        <a href="{{ route('projects.show', $task->project->id) }}">
                             {{ $task->project->name }}
                         </a>
                     @else
@@ -121,16 +123,16 @@
                 {{-- Actions --}}
                 <div class="actions">
 
-                    <a href="{{ route('tasks.show', $task) }}" class="btn">
+                    <a href="{{ route('tasks.show', $task->id) }}" class="btn">
                         View
                     </a>
 
-                    <a href="{{ route('tasks.edit', $task) }}" class="btn">
+                    <a href="{{ route('tasks.edit', $task->id) }}" class="btn">
                         Edit
                     </a>
 
                     <form
-                        action="{{ route('tasks.destroy', $task) }}"
+                        action="{{ route('tasks.destroy', $task->id) }}"
                         method="POST"
                         onsubmit="return confirm('Are you sure you want to delete this task?')"
                     >

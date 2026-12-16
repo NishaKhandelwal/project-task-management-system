@@ -24,7 +24,7 @@ class AuthController extends Controller
             ], 401);
         }
 
-        $token = $user->createToken('Task Management API')->accessToken;
+        $token = $user->createToken('Task Management API', ['user:read'])->accessToken;
 
         return response()->json([
             'message' => 'Login successful.',

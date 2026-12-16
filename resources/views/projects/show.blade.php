@@ -4,6 +4,9 @@
 @section('title', $project->name)
 
 @section('content')
+    @php
+        $tasks = collect($project->tasks ?? []);
+    @endphp
 
     {{-- Project Header --}}
     <div class="section-header">
@@ -21,7 +24,7 @@
     {{-- Project Actions --}}
     <div class="actions">
 
-        <a href="{{ route('projects.edit', $project) }}" class="btn">
+        <a href="{{ route('projects.edit', $project->id) }}" class="btn">
             Edit Project
         </a>
 
@@ -45,22 +48,22 @@
         <div class="stats-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 15px 0 25px; gap: 12px;">
 
             <div class="card" style="padding: 12px;">
-                <h2>{{ $project->tasks->count() }}</h2>
+                <h2>{{ $tasks->count() }}</h2>
                 <p>Total Tasks</p>
             </div>
 
             <div class="card" style="padding: 12px;">
-                <h2>{{ $project->tasks->where('status', 'Pending')->count() }}</h2>
+                <h2>{{ $tasks->where('status', 'Pending')->count() }}</h2>
                 <p>Pending</p>
             </div>
 
             <div class="card" style="padding: 12px;">
-                <h2>{{ $project->tasks->where('status', 'In Progress')->count() }}</h2>
+                <h2>{{ $tasks->where('status', 'In Progress')->count() }}</h2>
                 <p>In Progress</p>
             </div>
 
             <div class="card" style="padding: 12px;">
-                <h2>{{ $project->tasks->where('status', 'Completed')->count() }}</h2>
+                <h2>{{ $tasks->where('status', 'Completed')->count() }}</h2>
                 <p>Completed</p>
             </div>
 
@@ -83,7 +86,7 @@
 
                     {{-- Task Title --}}
                     <h3>
-                        <a href="{{ route('tasks.show', $task) }}">
+                        <a href="{{ route('tasks.show', $task->id) }}">
                             {{ $task->title }}
                         </a>
                     </h3>
@@ -108,11 +111,11 @@
                     {{-- Task Actions --}}
                     <div class="actions">
 
-                        <a href="{{ route('tasks.show', $task) }}" class="btn">
+                        <a href="{{ route('tasks.show', $task->id) }}" class="btn">
                             View
                         </a>
 
-                        <a href="{{ route('tasks.edit', $task) }}" class="btn">
+                        <a href="{{ route('tasks.edit', $task->id) }}" class="btn">
                             Edit
                         </a>
 

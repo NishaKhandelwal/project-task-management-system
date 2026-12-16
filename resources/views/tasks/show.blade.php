@@ -30,12 +30,12 @@
     {{-- Actions --}}
     <div class="actions task-detail-actions">
 
-        <a href="{{ route('tasks.edit', $task) }}" class="btn">
+        <a href="{{ route('tasks.edit', $task->id) }}" class="btn">
             Edit Task
         </a>
 
         @if($task->project)
-            <a href="{{ route('projects.show', $task->project) }}"
+            <a href="{{ route('projects.show', $task->project->id) }}"
                class="btn btn-secondary">
                 View Project
             </a>
@@ -60,7 +60,7 @@
 
                 <p>
                     @if($task->project)
-                        <a href="{{ route('projects.show', $task->project) }}">
+                        <a href="{{ route('projects.show', $task->project->id) }}">
                             {{ $task->project->name }}
                         </a>
                     @else

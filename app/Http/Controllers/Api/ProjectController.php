@@ -11,11 +11,24 @@ class ProjectController extends Controller
     // Get all projects belonging to the authenticated user
     public function index(Request $request)
     {
-        $projects = $request->user()
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $query = $request->user()
             ->projects()
-            ->withCount('tasks')
-            ->latest()
-            ->get();
+            ->withCount('tasks');
+
+        // Search projects by name
+        if (! empty($validated['search'])) {
+            $search = $validated['search'];
+
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        $projects = $query->latest()
+            ->paginate(10)
+            ->withQueryString();
 
         return response()->json([
             'projects' => $projects,
@@ -40,11 +53,12 @@ class ProjectController extends Controller
         ], 201);
     }
 
-    // Get a specific project
+    // Get a specific project with its tasks
     public function show(Request $request, string $id)
     {
         $project = $request->user()
             ->projects()
+            ->with('tasks')
             ->withCount('tasks')
             ->findOrFail($id);
 
@@ -56,14 +70,14 @@ class ProjectController extends Controller
     // Update a project
     public function update(Request $request, string $id)
     {
+        $project = $request->user()
+            ->projects()
+            ->findOrFail($id);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
         ]);
-
-        $project = $request->user()
-            ->projects()
-            ->findOrFail($id);
 
         $project->update($validated);
 
@@ -73,12 +87,18 @@ class ProjectController extends Controller
         ], 200);
     }
 
-    // Delete a project
+    // Delete a project only if it has no tasks
     public function destroy(Request $request, string $id)
     {
         $project = $request->user()
             ->projects()
             ->findOrFail($id);
+
+        if ($project->tasks()->exists()) {
+            return response()->json([
+                'message' => 'This project has tasks and cannot be deleted. Please reassign or complete its tasks first.',
+            ], 422);
+        }
 
         $project->delete();
 

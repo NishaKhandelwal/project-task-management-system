@@ -1,3 +1,4 @@
+
 <section class="space-y-6">
     <header>
         <h2 class="text-lg font-medium" style="color: #172b4d;">
@@ -36,6 +37,8 @@
                     type="password"
                     class="mt-1 block w-3/4"
                     placeholder="{{ __('Password') }}"
+                    required
+                    autocomplete="current-password"
                 />
 
                 <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />

@@ -16,42 +16,94 @@
     <form action="{{ route('tasks.store') }}" method="POST">
 
         @csrf
+
         <div class="form-group">
-        <label for="project_id">Project</label>
+            <label for="project_id">Project</label>
 
-        <select name="project_id" id="project_id" required>
-            <option value="">Select a Project</option>
+            <select name="project_id" id="project_id" required>
+                <option value="">Select a Project</option>
 
-            @foreach($projects as $project)
-                <option
-                    value="{{ $project->id }}"
-                    {{ old('project_id', $selectedProjectId) == $project->id ? 'selected' : '' }}
-                >
-                    {{ $project->name }}
+                @foreach($projects as $project)
+                    <option
+                        value="{{ $project->id }}"
+                        {{ old('project_id', $selectedProjectId) == $project->id ? 'selected' : '' }}
+                    >
+                        {{ $project->name }}
+                    </option>
+                @endforeach
+            </select>
+
+            @error('project_id')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="form-group">
+            <label for="title">Title</label>
+
+            <input
+                type="text"
+                name="title"
+                id="title"
+                value="{{ old('title') }}"
+                required
+                maxlength="255"
+            >
+
+            @error('title')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+
+            <textarea
+                name="description"
+                id="description"
+            >{{ old('description') }}</textarea>
+
+            @error('description')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="form-group">
+            <label for="status">Status</label>
+
+            <select name="status" id="status" required>
+                <option value="Pending" {{ old('status', 'Pending') == 'Pending' ? 'selected' : '' }}>
+                    Pending
                 </option>
-            @endforeach
-        </select>
 
-        @error('project_id')
-            <small class="error-text">{{ $message }}</small>
-        @enderror
-    </div>
+                <option value="In Progress" {{ old('status', 'In Progress') == 'In Progress' ? 'selected' : '' }}>
+                    In Progress
+                </option>
 
-        <label>Title</label>
-        <input type="text" name="title" value="{{ old('title') }}">
+                <option value="Completed" {{ old('status', 'Completed') == 'Completed' ? 'selected' : '' }}>
+                    Completed
+                </option>
+            </select>
 
-        <label>Description</label>
-        <textarea name="description">{{ old('description') }}</textarea>
+            @error('status')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
 
-        <label>Status</label>
-        <select name="status">
-            <option value="Pending">Pending</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Completed">Completed</option>
-        </select>
+        <div class="form-group">
+            <label for="due_date">Due Date</label>
 
-        <label>Due Date</label>
-        <input type="date" name="due_date">
+            <input
+                type="date"
+                name="due_date"
+                id="due_date"
+                value="{{ old('due_date') }}"
+            >
+
+            @error('due_date')
+                <p class="text-danger">{{ $message }}</p>
+            @enderror
+        </div>
 
         <x-button type="submit">Save Task</x-button>
 
