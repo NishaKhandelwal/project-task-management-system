@@ -5,14 +5,18 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreTaskRequest;
 use App\Services\OAuthApiClient;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 use Illuminate\Support\Carbon;
+
 class TaskController extends Controller
 {
-    public function index(Request $request, OAuthApiClient $apiClient): View
-    {
+    public function index(
+        Request $request,
+        OAuthApiClient $apiClient
+    ): View|JsonResponse {
         $response = $apiClient->send(
             $request,
             'GET',
@@ -22,9 +26,7 @@ class TaskController extends Controller
 
         abort_unless($response->successful(), $response->status());
 
-        $data = $response->object();
-
-        $pagination = $data->tasks;
+        $pagination = $response->object()->tasks;
 
         $tasks = new LengthAwarePaginator(
             collect($pagination->data),
@@ -36,6 +38,7 @@ class TaskController extends Controller
                 'query' => $request->query(),
             ]
         );
+
         $tasks->getCollection()->transform(function ($task) {
             $task->due_date = $task->due_date
                 ? Carbon::parse($task->due_date)
@@ -43,7 +46,19 @@ class TaskController extends Controller
 
             return $task;
         });
-        // Fetch the user's projects for the filter dropdown.
+
+        // AJAX requests only need the task list.
+        // Do not fetch projects for the filter dropdown again.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'html' => view(
+                    'tasks._list',
+                    compact('tasks')
+                )->render(),
+            ]);
+        }
+
+        // Fetch projects for the filter dropdown on a full page load.
         $projectsResponse = $apiClient->send(
             $request,
             'GET',
@@ -61,8 +76,10 @@ class TaskController extends Controller
         return view('tasks.index', compact('tasks', 'projects'));
     }
 
-    public function create(Request $request, OAuthApiClient $apiClient): View
-    {
+    public function create(
+        Request $request,
+        OAuthApiClient $apiClient
+    ): View {
         $response = $apiClient->send(
             $request,
             'GET',
@@ -85,7 +102,7 @@ class TaskController extends Controller
     public function store(
         StoreTaskRequest $request,
         OAuthApiClient $apiClient
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $response = $apiClient->send(
             $request,
             'POST',
@@ -95,6 +112,13 @@ class TaskController extends Controller
         );
 
         if ($response->status() === 422) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $response->json('message'),
+                    'errors' => $response->json('errors') ?? [],
+                ], 422);
+            }
+
             return back()
                 ->withErrors($response->json('errors') ?? [])
                 ->withInput();
@@ -103,6 +127,18 @@ class TaskController extends Controller
         abort_unless($response->successful(), $response->status());
 
         $task = $response->object()->task;
+
+        if ($request->expectsJson()) {
+            $request->session()->flash(
+                'success',
+                'Task created successfully!'
+            );
+
+            return response()->json([
+                'message' => 'Task created successfully!',
+                'redirect_url' => route('projects.show', $task->project_id),
+            ]);
+        }
 
         return redirect()
             ->route('projects.show', $task->project_id)
@@ -123,11 +159,14 @@ class TaskController extends Controller
         abort_unless($response->successful(), $response->status());
 
         $task = (object) $response->object()->task;
+
         $task->due_date = $task->due_date
-        ? Carbon::parse($task->due_date)
-        : null;
+            ? Carbon::parse($task->due_date)
+            : null;
+
         $task->created_at = Carbon::parse($task->created_at);
         $task->updated_at = Carbon::parse($task->updated_at);
+
         return view('tasks.show', compact('task'));
     }
 
@@ -145,9 +184,11 @@ class TaskController extends Controller
         abort_unless($response->successful(), $response->status());
 
         $task = (object) $response->object()->task;
+
         $task->due_date = $task->due_date
             ? Carbon::parse($task->due_date)
             : null;
+
         $projectsResponse = $apiClient->send(
             $request,
             'GET',
@@ -169,7 +210,7 @@ class TaskController extends Controller
         StoreTaskRequest $request,
         string $task,
         OAuthApiClient $apiClient
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $response = $apiClient->send(
             $request,
             'PUT',
@@ -179,12 +220,31 @@ class TaskController extends Controller
         );
 
         if ($response->status() === 422) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $response->json('message'),
+                    'errors' => $response->json('errors') ?? [],
+                ], 422);
+            }
+
             return back()
                 ->withErrors($response->json('errors') ?? [])
                 ->withInput();
         }
 
         abort_unless($response->successful(), $response->status());
+
+        if ($request->expectsJson()) {
+            $request->session()->flash(
+                'success',
+                'Task updated successfully!'
+            );
+
+            return response()->json([
+                'message' => 'Task updated successfully!',
+                'redirect_url' => route('tasks.show', $task),
+            ]);
+        }
 
         return redirect()
             ->route('tasks.show', $task)
@@ -195,7 +255,7 @@ class TaskController extends Controller
         Request $request,
         string $task,
         OAuthApiClient $apiClient
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $response = $apiClient->send(
             $request,
             'DELETE',
@@ -203,6 +263,12 @@ class TaskController extends Controller
         );
 
         abort_unless($response->successful(), $response->status());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Task deleted successfully.',
+            ]);
+        }
 
         return redirect()
             ->route('tasks.index')

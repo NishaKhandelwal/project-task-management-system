@@ -6,13 +6,16 @@ use App\Http\Requests\StoreProjectRequest;
 use App\Services\OAuthApiClient;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class ProjectController extends Controller
 {
-    public function index(Request $request, OAuthApiClient $apiClient): View
-    {
+    public function index(
+        Request $request,
+        OAuthApiClient $apiClient
+    ): View|JsonResponse {
         $response = $apiClient->send(
             $request,
             'GET',
@@ -28,7 +31,11 @@ class ProjectController extends Controller
             $project = (object) $project;
 
             // Ensure the project ID is a scalar route parameter.
-            $project->id = data_get($project, 'id.id', data_get($project, 'id'));
+            $project->id = data_get(
+                $project,
+                'id.id',
+                data_get($project, 'id')
+            );
 
             return $project;
         });
@@ -44,6 +51,16 @@ class ProjectController extends Controller
             ]
         );
 
+        // AJAX requests only need the updated list HTML.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'html' => view(
+                    'projects._list',
+                    compact('projects')
+                )->render(),
+            ]);
+        }
+
         return view('projects.index', compact('projects'));
     }
 
@@ -55,7 +72,7 @@ class ProjectController extends Controller
     public function store(
         StoreProjectRequest $request,
         OAuthApiClient $apiClient
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $response = $apiClient->send(
             $request,
             'POST',
@@ -65,6 +82,13 @@ class ProjectController extends Controller
         );
 
         if ($response->status() === 422) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $response->json('message'),
+                    'errors' => $response->json('errors') ?? [],
+                ], 422);
+            }
+
             return back()
                 ->withErrors($response->json('errors') ?? [])
                 ->withInput();
@@ -72,7 +96,20 @@ class ProjectController extends Controller
 
         abort_unless($response->successful(), $response->status());
 
-        return redirect()->route('projects.index')
+        if ($request->expectsJson()) {
+            $request->session()->flash(
+                'success',
+                'Project created successfully!'
+            );
+
+            return response()->json([
+                'message' => 'Project created successfully!',
+                'redirect_url' => route('projects.index'),
+            ]);
+        }
+
+        return redirect()
+            ->route('projects.index')
             ->with('success', 'Project created successfully!');
     }
 
@@ -116,7 +153,7 @@ class ProjectController extends Controller
         StoreProjectRequest $request,
         string $project,
         OAuthApiClient $apiClient
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $response = $apiClient->send(
             $request,
             'PUT',
@@ -126,6 +163,13 @@ class ProjectController extends Controller
         );
 
         if ($response->status() === 422) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $response->json('message'),
+                    'errors' => $response->json('errors') ?? [],
+                ], 422);
+            }
+
             return back()
                 ->withErrors($response->json('errors') ?? [])
                 ->withInput();
@@ -133,7 +177,20 @@ class ProjectController extends Controller
 
         abort_unless($response->successful(), $response->status());
 
-        return redirect()->route('projects.show', $project)
+        if ($request->expectsJson()) {
+            $request->session()->flash(
+                'success',
+                'Project updated successfully!'
+            );
+
+            return response()->json([
+                'message' => 'Project updated successfully!',
+                'redirect_url' => route('projects.show', $project),
+            ]);
+        }
+
+        return redirect()
+            ->route('projects.show', $project)
             ->with('success', 'Project updated successfully!');
     }
 
@@ -141,7 +198,7 @@ class ProjectController extends Controller
         Request $request,
         string $project,
         OAuthApiClient $apiClient
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $response = $apiClient->send(
             $request,
             'DELETE',
@@ -149,13 +206,27 @@ class ProjectController extends Controller
         );
 
         if ($response->status() === 422) {
-            return redirect()->route('projects.index')
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $response->json('message'),
+                ], 422);
+            }
+
+            return redirect()
+                ->route('projects.index')
                 ->with('error', $response->json('message'));
         }
 
         abort_unless($response->successful(), $response->status());
 
-        return redirect()->route('projects.index')
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Project deleted successfully!',
+            ]);
+        }
+
+        return redirect()
+            ->route('projects.index')
             ->with('success', 'Project deleted successfully!');
     }
 }

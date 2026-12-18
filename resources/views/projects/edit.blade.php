@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Edit Project')
@@ -9,7 +10,11 @@
 </div>
 
 <div class="card">
-    <form action="{{ route('projects.update', $project->id) }}" method="POST">
+    <form
+        action="{{ route('projects.update', $project->id) }}"
+        method="POST"
+        data-ajax-form
+    >
         @csrf
         @method('PUT')
 
@@ -28,6 +33,8 @@
             @error('name')
                 <small class="error-text">{{ $message }}</small>
             @enderror
+
+            <small class="error-text" data-error-for="name"></small>
         </div>
 
         <div class="form-group">
@@ -42,13 +49,19 @@
             @error('description')
                 <small class="error-text">{{ $message }}</small>
             @enderror
+
+            <small class="error-text" data-error-for="description"></small>
         </div>
 
         <div class="actions">
-            <button type="submit" class="btn">Update Project</button>
+            <button type="submit" class="btn">
+                Update Project
+            </button>
 
-            <a href="{{ route('projects.show', $project->id) }}"
-               class="btn btn-secondary">
+            <a
+                href="{{ route('projects.show', $project->id) }}"
+                class="btn btn-secondary"
+            >
                 Cancel
             </a>
         </div>

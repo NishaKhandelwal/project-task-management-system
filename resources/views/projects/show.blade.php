@@ -105,7 +105,7 @@
                     {{-- Due Date --}}
                     <p>
                         <strong>Due Date:</strong>
-                        {{ $task->due_date?->format('d M Y') ?? 'Not set' }}
+                        {{ $task->due_date ? \Carbon\Carbon::parse($task->due_date)->format('d M Y') : 'Not set' }}
                     </p>
 
                     {{-- Task Actions --}}

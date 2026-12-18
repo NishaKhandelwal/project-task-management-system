@@ -85,7 +85,7 @@
                 <label>Due Date</label>
 
                 <p>
-                    {{ $task->due_date?->format('d M Y') ?? 'Not set' }}
+                    {{ $task->due_date ? \Carbon\Carbon::parse($task->due_date)->format('d M Y') : 'Not set' }}
                 </p>
             </div>
 
@@ -95,11 +95,11 @@
         <div class="task-metadata">
 
             <span>
-                Created {{ $task->created_at->format('d M Y') }}
+                Created {{ \Carbon\Carbon::parse($task->created_at)->format('d M Y') }}
             </span>
 
             <span>
-                Last updated {{ $task->updated_at->format('d M Y') }}
+                Last updated {{ \Carbon\Carbon::parse($task->updated_at)->format('d M Y') }}
             </span>
 
         </div>

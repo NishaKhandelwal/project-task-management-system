@@ -9,7 +9,11 @@
 </div>
 
 <div class="card">
-    <form action="{{ route('projects.store') }}" method="POST">
+    <form
+        action="{{ route('projects.store') }}"
+        method="POST"
+        data-ajax-form
+    >
         @csrf
 
         <div class="form-group">
@@ -27,6 +31,8 @@
             @error('name')
                 <small class="error-text">{{ $message }}</small>
             @enderror
+
+            <small class="error-text" data-error-for="name"></small>
         </div>
 
         <div class="form-group">
@@ -41,10 +47,14 @@
             @error('description')
                 <small class="error-text">{{ $message }}</small>
             @enderror
+
+            <small class="error-text" data-error-for="description"></small>
         </div>
 
         <div class="actions">
-            <button type="submit" class="btn">Create Project</button>
+            <button type="submit" class="btn">
+                Create Project
+            </button>
 
             <a href="{{ route('projects.index') }}" class="btn btn-secondary">
                 Cancel

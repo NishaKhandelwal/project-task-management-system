@@ -6,15 +6,11 @@
 
     <h1>Edit Task</h1>
 
-    @if($errors->any())
-        @foreach($errors->all() as $error)
-            <p class="error">{{ $error }}</p>
-        @endforeach
-    @endif
-
-    <form action="{{ route('tasks.update', $task->id) }}"
-          method="POST">
-
+    <form
+        action="{{ route('tasks.update', $task->id) }}"
+        method="POST"
+        data-ajax-form
+    >
         @csrf
         @method('PUT')
 
@@ -37,6 +33,8 @@
             @error('project_id')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="project_id"></small>
         </div>
 
         <div class="form-group">
@@ -54,6 +52,8 @@
             @error('title')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="title"></small>
         </div>
 
         <div class="form-group">
@@ -67,33 +67,32 @@
             @error('description')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="description"></small>
         </div>
 
         <div class="form-group">
             <label for="status">Status</label>
 
             <select name="status" id="status" required>
-
-                <option value="Pending"
-                    {{ old('status', $task->status) == 'Pending' ? 'selected' : '' }}>
+                <option value="Pending" {{ old('status', $task->status) == 'Pending' ? 'selected' : '' }}>
                     Pending
                 </option>
 
-                <option value="In Progress"
-                    {{ old('status', $task->status) == 'In Progress' ? 'selected' : '' }}>
+                <option value="In Progress" {{ old('status', $task->status) == 'In Progress' ? 'selected' : '' }}>
                     In Progress
                 </option>
 
-                <option value="Completed"
-                    {{ old('status', $task->status) == 'Completed' ? 'selected' : '' }}>
+                <option value="Completed" {{ old('status', $task->status) == 'Completed' ? 'selected' : '' }}>
                     Completed
                 </option>
-
             </select>
 
             @error('status')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="status"></small>
         </div>
 
         <div class="form-group">
@@ -109,6 +108,8 @@
             @error('due_date')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="due_date"></small>
         </div>
 
         <button type="submit">Update Task</button>
@@ -117,6 +118,6 @@
 
     <br>
 
-    <a href="{{ route('tasks.index') }}">Back to Dashboard</a>
+    <a href="{{ route('tasks.index') }}">Back to Tasks</a>
 
 @endsection
