@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Add Task')
@@ -7,14 +6,11 @@
 
     <h1>Add New Task</h1>
 
-    @if($errors->any())
-        @foreach($errors->all() as $error)
-            <p class="error">{{ $error }}</p>
-        @endforeach
-    @endif
-
-    <form action="{{ route('tasks.store') }}" method="POST">
-
+    <form
+        action="{{ route('tasks.store') }}"
+        method="POST"
+        data-ajax-form
+    >
         @csrf
 
         <div class="form-group">
@@ -36,6 +32,8 @@
             @error('project_id')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="project_id"></small>
         </div>
 
         <div class="form-group">
@@ -53,6 +51,8 @@
             @error('title')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="title"></small>
         </div>
 
         <div class="form-group">
@@ -66,6 +66,8 @@
             @error('description')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="description"></small>
         </div>
 
         <div class="form-group">
@@ -76,11 +78,11 @@
                     Pending
                 </option>
 
-                <option value="In Progress" {{ old('status', 'In Progress') == 'In Progress' ? 'selected' : '' }}>
+                <option value="In Progress" {{ old('status') == 'In Progress' ? 'selected' : '' }}>
                     In Progress
                 </option>
 
-                <option value="Completed" {{ old('status', 'Completed') == 'Completed' ? 'selected' : '' }}>
+                <option value="Completed" {{ old('status') == 'Completed' ? 'selected' : '' }}>
                     Completed
                 </option>
             </select>
@@ -88,6 +90,8 @@
             @error('status')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="status"></small>
         </div>
 
         <div class="form-group">
@@ -103,6 +107,8 @@
             @error('due_date')
                 <p class="text-danger">{{ $message }}</p>
             @enderror
+
+            <small class="error-text" data-error-for="due_date"></small>
         </div>
 
         <x-button type="submit">Save Task</x-button>
@@ -111,6 +117,6 @@
 
     <br>
 
-    <a href="{{ route('tasks.index') }}">Back to Dashboard</a>
+    <a href="{{ route('tasks.index') }}">Back to Tasks</a>
 
 @endsection

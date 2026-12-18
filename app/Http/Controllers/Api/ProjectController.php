@@ -20,7 +20,7 @@ class ProjectController extends Controller
             ->withCount('tasks');
 
         // Search projects by name
-        if (! empty($validated['search'])) {
+        if (!empty($validated['search'])) {
             $search = $validated['search'];
 
             $query->where('name', 'like', "%{$search}%");
