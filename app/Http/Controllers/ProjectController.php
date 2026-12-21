@@ -97,14 +97,8 @@ class ProjectController extends Controller
         abort_unless($response->successful(), $response->status());
 
         if ($request->expectsJson()) {
-            $request->session()->flash(
-                'success',
-                'Project created successfully!'
-            );
-
             return response()->json([
                 'message' => 'Project created successfully!',
-                'redirect_url' => route('projects.index'),
             ]);
         }
 
@@ -178,14 +172,8 @@ class ProjectController extends Controller
         abort_unless($response->successful(), $response->status());
 
         if ($request->expectsJson()) {
-            $request->session()->flash(
-                'success',
-                'Project updated successfully!'
-            );
-
             return response()->json([
                 'message' => 'Project updated successfully!',
-                'redirect_url' => route('projects.show', $project),
             ]);
         }
 

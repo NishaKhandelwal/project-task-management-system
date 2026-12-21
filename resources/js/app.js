@@ -150,9 +150,28 @@ $(document).on('submit', '[data-ajax-form]', function (event) {
         success: function (response) {
             if (response.redirect_url) {
                 window.location.href = response.redirect_url;
+                return;
             }
-        },
 
+            if (form.attr('id') === 'project-modal-form' || form.attr('id') === 'task-modal-form'
+            ) {
+                const isTaskModal = form.attr('id') === 'task-modal-form';
+
+                const modal = document.getElementById(
+                    isTaskModal ? 'task-modal' : 'project-modal'
+                );
+
+                modal.close();
+                form[0].reset();
+
+                form.find('input[name="_method"]').remove();
+
+                loadAjaxList(window.location.href).done(function () {
+                    showAjaxMessage(response.message, 'success');
+                });
+            }
+            
+        },
         error: function (xhr) {
             const response = xhr.responseJSON;
 
@@ -254,7 +273,121 @@ $(document).on('submit', '[data-ajax-delete]', function (event) {
         }
     });
 });
+// Open the modal for creating a project.
+$(document).on('click', '[data-open-project-modal]', function () {
+    const modal = document.getElementById('project-modal');
+    const form = $('#project-modal-form');
 
+    form[0].reset();
+    form.attr('action', form.data('store-url') || '/projects');
+
+    // Remove PUT method spoofing when creating a project.
+    form.find('input[name="_method"]').remove();
+
+    form.find('[data-error-for]').text('');
+    form.find('.ajax-form-error').remove();
+
+    $('#project-modal-title').text('Create Project');
+    $('#project-modal-submit').text('Create Project');
+
+    modal.showModal();
+});
+
+// Open the modal with existing details for editing.
+$(document).on('click', '[data-edit-project]', function () {
+    const button = $(this);
+    const form = $('#project-modal-form');
+    const modal = document.getElementById('project-modal');
+
+    form[0].reset();
+
+    form.attr('action', button.attr('data-update-url'));
+
+    // Add PUT method spoofing for Laravel.
+    form.find('input[name="_method"]').remove();
+
+    $('<input>', {
+        type: 'hidden',
+        name: '_method',
+        value: 'PUT'
+    }).appendTo(form);
+
+    $('#modal-project-name').val(button.attr('data-name'));
+    $('#modal-project-description').val(button.attr('data-description'));
+
+    form.find('[data-error-for]').text('');
+    form.find('.ajax-form-error').remove();
+
+    $('#project-modal-title').text('Edit Project');
+    $('#project-modal-submit').text('Update Project');
+
+    modal.showModal();
+});
+
+// Close the modal.
+$(document).on('click', '[data-close-project-modal]', function () {
+    document.getElementById('project-modal').close();
+});
+// Open the modal for creating a task.
+$(document).on('click', '[data-open-task-modal]', function () {
+    const modal = document.getElementById('task-modal');
+    const form = $('#task-modal-form');
+
+    form[0].reset();
+
+    form.attr('action', form.attr('data-store-url'));
+
+    // Remove PUT method spoofing when creating a task.
+    form.find('input[name="_method"]').remove();
+
+    form.find('[data-error-for]').text('');
+    form.find('.ajax-form-error').remove();
+
+    $('#task-modal-title').text('Create Task');
+    $('#task-modal-submit').text('Create Task');
+
+    modal.showModal();
+});
+
+// Open the modal with existing task details for editing.
+$(document).on('click', '[data-edit-task]', function () {
+    const button = $(this);
+    const form = $('#task-modal-form');
+    const modal = document.getElementById('task-modal');
+
+    form[0].reset();
+
+    form.attr('action', button.attr('data-update-url'));
+
+    // Add PUT method spoofing for Laravel.
+    form.find('input[name="_method"]').remove();
+
+    $('<input>', {
+        type: 'hidden',
+        name: '_method',
+        value: 'PUT'
+    }).appendTo(form);
+
+    // Populate the form with existing task details.
+    $('#modal-task-project').val(button.attr('data-project-id'));
+    $('#modal-task-title').val(button.attr('data-title'));
+    $('#modal-task-description').val(button.attr('data-description'));
+    $('#modal-task-status').val(button.attr('data-status'));
+    $('#modal-task-due-date').val(button.attr('data-due-date'));
+
+    form.find('[data-error-for]').text('');
+    form.find('.ajax-form-error').remove();
+
+    $('#task-modal-title').text('Edit Task');
+    $('#task-modal-submit').text('Update Task');
+
+    modal.showModal();
+});
+
+// Close the Task modal.
+$(document).on('click', '[data-close-task-modal]', function () {
+    document.getElementById('task-modal').close();
+});
 // Support the browser's back and forward buttons.
 window.addEventListener('popstate', function () {
     if ($('#ajax-list-container').length) {

@@ -129,14 +129,8 @@ class TaskController extends Controller
         $task = $response->object()->task;
 
         if ($request->expectsJson()) {
-            $request->session()->flash(
-                'success',
-                'Task created successfully!'
-            );
-
             return response()->json([
                 'message' => 'Task created successfully!',
-                'redirect_url' => route('projects.show', $task->project_id),
             ]);
         }
 
@@ -235,14 +229,8 @@ class TaskController extends Controller
         abort_unless($response->successful(), $response->status());
 
         if ($request->expectsJson()) {
-            $request->session()->flash(
-                'success',
-                'Task updated successfully!'
-            );
-
             return response()->json([
                 'message' => 'Task updated successfully!',
-                'redirect_url' => route('tasks.show', $task),
             ]);
         }
 

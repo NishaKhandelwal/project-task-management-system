@@ -10,13 +10,14 @@
             <p>View and manage all your tasks.</p>
         </div>
 
-        <a
-            href="{{ route('tasks.create') }}"
+        <button
+            type="button"
             class="btn"
             style="background: #2563eb; color: #ffffff; font-weight: 600;"
+            data-open-task-modal
         >
             + Add New Task
-        </a>
+        </button>
     </div>
 
     @if(session('success'))
@@ -85,5 +86,5 @@
     <div id="ajax-list-container">
         @include('tasks._list')
     </div>
-
+@include('tasks._modal')
 @endsection

@@ -25,9 +25,16 @@
                     View
                 </a>
 
-                <a href="{{ route('projects.edit', $project->id) }}" class="btn">
+                <button
+                    type="button"
+                    class="btn"
+                    data-edit-project
+                    data-update-url="{{ route('projects.update', $project->id) }}"
+                    data-name="{{ $project->name }}"
+                    data-description="{{ $project->description }}"
+                >
                     Edit
-                </a>
+                </button>
 
                 <form
                     action="{{ route('projects.destroy', $project->id) }}"
