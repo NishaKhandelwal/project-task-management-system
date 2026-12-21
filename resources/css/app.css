@@ -637,3 +637,25 @@ select:focus {
         gap: 10px;
     }
 }
+/* Keep task cards equal in height within each grid row. */
+.recent-grid {
+    align-items: stretch;
+}
+
+/* Arrange card content vertically. */
+.recent-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+/* Push action buttons to the bottom of each card. */
+.recent-card .actions {
+    margin-top: auto;
+    padding-top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
