@@ -2,24 +2,26 @@
 
 namespace App\Providers;
 
+use Carbon\CarbonInterval;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Passport;
-use Carbon\CarbonInterval;
+
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
+        // Admin authorization Gate
+        Gate::define('access-admin', function ($user) {
+            return $user->role === 'admin';
+        });
+
+        // Passport configuration
         Passport::authorizationView('oauth.authorize');
 
         Passport::tokensCan([
@@ -30,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
             'tasks:read' => 'View your tasks.',
             'tasks:write' => 'Create, update and delete your tasks.',
         ]);
+
         Passport::tokensExpireIn(CarbonInterval::minutes(5));
         Passport::refreshTokensExpireIn(CarbonInterval::days(30));
     }

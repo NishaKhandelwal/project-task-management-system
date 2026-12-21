@@ -146,8 +146,14 @@ class OAuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('oauth.success')
+        // Redirect to the appropriate dashboard after authorization.
+    if ($request->user()->role === 'admin') {
+        return redirect()->route('admin.index')
             ->with('success', 'OAuth authorization completed successfully.');
+    }
+
+    return redirect()->route('dashboard')
+        ->with('success', 'OAuth authorization completed successfully.');
     }
     /**
      * Display the OAuth authorization result.

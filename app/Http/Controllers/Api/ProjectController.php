@@ -5,22 +5,30 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use Illuminate\Http\Request;
-
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 class ProjectController extends Controller
 {
+    use AuthorizesRequests;
     // Get all projects belonging to the authenticated user
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Project::class);
+
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $query = $request->user()
-            ->projects()
+        $query = Project::query()
+            ->with(['user:id,name'])
             ->withCount('tasks');
 
-        // Search projects by name
-        if (!empty($validated['search'])) {
+        // Normal users can see only their own projects.
+        // Admins can see projects belonging to everyone.
+        if ($request->user()->role !== 'admin') {
+            $query->where('user_id', $request->user()->id);
+        }
+
+        if (! empty($validated['search'])) {
             $search = $validated['search'];
 
             $query->where('name', 'like', "%{$search}%");
@@ -34,10 +42,11 @@ class ProjectController extends Controller
             'projects' => $projects,
         ], 200);
     }
-
     // Create a new project
     public function store(Request $request)
     {
+        $this->authorize('create', Project::class);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -56,11 +65,11 @@ class ProjectController extends Controller
     // Get a specific project with its tasks
     public function show(Request $request, string $id)
     {
-        $project = $request->user()
-            ->projects()
-            ->with('tasks')
+        $project = Project::with('tasks')
             ->withCount('tasks')
             ->findOrFail($id);
+
+        $this->authorize('view', $project);
 
         return response()->json([
             'project' => $project,
@@ -70,9 +79,9 @@ class ProjectController extends Controller
     // Update a project
     public function update(Request $request, string $id)
     {
-        $project = $request->user()
-            ->projects()
-            ->findOrFail($id);
+        $project = Project::findOrFail($id);
+
+        $this->authorize('update', $project);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -90,9 +99,9 @@ class ProjectController extends Controller
     // Delete a project only if it has no tasks
     public function destroy(Request $request, string $id)
     {
-        $project = $request->user()
-            ->projects()
-            ->findOrFail($id);
+        $project = Project::findOrFail($id);
+
+        $this->authorize('delete', $project);
 
         if ($project->tasks()->exists()) {
             return response()->json([

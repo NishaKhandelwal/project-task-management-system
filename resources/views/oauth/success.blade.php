@@ -39,7 +39,9 @@
                     </div>
                 </div>
 
-                <a href="{{ route('dashboard') }}"
+               <a href="{{ auth()->user()->role === 'admin'
+                    ? route('admin.index')
+                    : route('dashboard') }}"
                     class="inline-flex items-center justify-center px-7 py-3.5 bg-blue-600 text-white rounded-lg font-semibold text-base hover:bg-blue-700 transition whitespace-nowrap">
                     Go to Dashboard →
                 </a>

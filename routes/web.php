@@ -7,13 +7,16 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\taskController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\OAuthController;
+use App\Http\Controllers\AdminController;
 
 /*
 |--------------------------------------------------------------------------
 | Public OAuth routes
 |--------------------------------------------------------------------------
 */
-
+Route::middleware(['auth', 'can:access-admin', 'oauth.session'])
+    ->get('/admin', [AdminController::class, 'index'])
+    ->name('admin.index');
 Route::get('/oauth/start', [OAuthController::class, 'redirect'])
     ->name('oauth.start');
 

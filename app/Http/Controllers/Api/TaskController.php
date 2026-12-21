@@ -3,22 +3,27 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Project;
 use App\Models\Task;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class TaskController extends Controller
 {
+    use AuthorizesRequests;
+
     // Get tasks belonging to the authenticated user
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Task::class);
+
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', Rule::in([
-                'Pending',
-                'In Progress',
-                'Completed',
-            ])],
+            'status' => [
+                'nullable',
+                Rule::in(['Pending', 'In Progress', 'Completed']),
+            ],
             'project_id' => [
                 'nullable',
                 'integer',
@@ -33,7 +38,6 @@ class TaskController extends Controller
             $query->where('user_id', $user->id);
         })->with('project');
 
-        // Search by task title or description
         if (! empty($validated['search'])) {
             $search = $validated['search'];
 
@@ -43,12 +47,10 @@ class TaskController extends Controller
             });
         }
 
-        // Filter by status
         if (! empty($validated['status'])) {
             $query->where('status', $validated['status']);
         }
 
-        // Filter by project
         if (! empty($validated['project_id'])) {
             $query->where('project_id', $validated['project_id']);
         }
@@ -85,6 +87,8 @@ class TaskController extends Controller
             ->projects()
             ->findOrFail($validated['project_id']);
 
+        $this->authorize('create', [Task::class, $project]);
+
         unset($validated['project_id']);
 
         $task = $project->tasks()->create($validated);
@@ -98,7 +102,9 @@ class TaskController extends Controller
     // Get a specific task
     public function show(Request $request, string $id)
     {
-        $task = $this->findOwnedTask($request, $id);
+        $task = Task::with('project')->findOrFail($id);
+
+        $this->authorize('view', $task);
 
         return response()->json([
             'task' => $task,
@@ -108,7 +114,9 @@ class TaskController extends Controller
     // Update a task
     public function update(Request $request, string $id)
     {
-        $task = $this->findOwnedTask($request, $id);
+        $task = Task::with('project')->findOrFail($id);
+
+        $this->authorize('update', $task);
 
         $validated = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:255'],
@@ -128,7 +136,6 @@ class TaskController extends Controller
             ],
         ]);
 
-        // Change the task's project if project_id is supplied
         if (isset($validated['project_id'])) {
             $project = $request->user()
                 ->projects()
@@ -150,24 +157,14 @@ class TaskController extends Controller
     // Delete a task
     public function destroy(Request $request, string $id)
     {
-        $task = $this->findOwnedTask($request, $id);
+        $task = Task::with('project')->findOrFail($id);
+
+        $this->authorize('delete', $task);
 
         $task->delete();
 
         return response()->json([
             'message' => 'Task deleted successfully.',
         ], 200);
-    }
-
-    // Find a task only if it belongs to the authenticated user
-    private function findOwnedTask(Request $request, string $id): Task
-    {
-        $user = $request->user();
-
-        return Task::whereHas('project', function ($query) use ($user) {
-            $query->where('user_id', $user->id);
-        })
-            ->with('project')
-            ->findOrFail($id);
     }
 }
