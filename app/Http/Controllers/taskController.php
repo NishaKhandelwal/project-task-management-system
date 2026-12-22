@@ -70,10 +70,36 @@ class TaskController extends Controller
             $projectsResponse->successful(),
             $projectsResponse->status()
         );
-
         $projects = collect($projectsResponse->object()->projects->data);
 
-        return view('tasks.index', compact('tasks', 'projects'));
+        // Only administrators need the user list for task assignment.
+        $users = collect();
+
+        if ($request->user()->role === 'admin') {
+            $usersResponse = $apiClient->send(
+                $request,
+                'GET',
+                'admin/users',
+                ['for_assignment' => 1]
+            );
+
+            abort_unless(
+                $usersResponse->successful(),
+                $usersResponse->status()
+            );
+
+            $users = collect(
+                $usersResponse->object()->assignable_users
+            );
+        }
+
+        return view('tasks.index', compact(
+            'tasks',
+            'projects',
+            'users'
+        ));
+
+        
     }
 
     public function create(
@@ -129,14 +155,8 @@ class TaskController extends Controller
         $task = $response->object()->task;
 
         if ($request->expectsJson()) {
-            $request->session()->flash(
-                'success',
-                'Task created successfully!'
-            );
-
             return response()->json([
                 'message' => 'Task created successfully!',
-                'redirect_url' => route('projects.show', $task->project_id),
             ]);
         }
 
@@ -235,14 +255,8 @@ class TaskController extends Controller
         abort_unless($response->successful(), $response->status());
 
         if ($request->expectsJson()) {
-            $request->session()->flash(
-                'success',
-                'Task updated successfully!'
-            );
-
             return response()->json([
                 'message' => 'Task updated successfully!',
-                'redirect_url' => route('tasks.show', $task),
             ]);
         }
 

@@ -14,17 +14,37 @@ class StoreTaskRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'required|in:Pending,In Progress,Completed',
-            'due_date' => 'nullable|date',
+        $projectRule = Rule::exists('projects', 'id');
 
+        // Regular users can only select their own projects.
+        // Admins can select any existing project.
+        if ($this->user()->role !== 'admin') {
+            $projectRule->where('user_id', $this->user()->id);
+        }
+
+        $rules = [
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'status' => [
+                'required',
+                Rule::in(['Pending', 'In Progress', 'Completed']),
+            ],
+            'due_date' => ['nullable', 'date'],
             'project_id' => [
                 'required',
-                Rule::exists('projects', 'id')
-                    ->where('user_id', $this->user()->id),
+                'integer',
+                $projectRule,
             ],
         ];
+
+        if ($this->user()->role === 'admin') {
+            $rules['assignee_id'] = [
+                'required',
+                'integer',
+                Rule::exists('users', 'id'),
+            ];
+        }
+
+        return $rules;
     }
 }

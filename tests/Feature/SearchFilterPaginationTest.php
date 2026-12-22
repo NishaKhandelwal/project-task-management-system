@@ -55,7 +55,8 @@ class SearchFilterPaginationTest extends TestCase
         string $title,
         string $status,
         int $projectId,
-        string $projectName
+        string $projectName,
+        ?int $assigneeId = null
     ): array {
         return [
             'id' => $id,
@@ -64,6 +65,7 @@ class SearchFilterPaginationTest extends TestCase
             'status' => $status,
             'due_date' => null,
             'project_id' => $projectId,
+            'assignee_id' => $assigneeId,
             'project' => [
                 'id' => $projectId,
                 'name' => $projectName,

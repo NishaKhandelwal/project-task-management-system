@@ -28,12 +28,22 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        // Start OAuth authorization if no access token exists.
-        if (! $request->session()->has('oauth_tokens.access_token')) {
+        // Start OAuth authorization if tokens are unavailable.
+        $tokens = $request->session()->get('oauth_tokens', []);
+
+        if (
+            empty($tokens['access_token']) ||
+            empty($tokens['refresh_token'])
+        ) {
             return redirect()->route('oauth.start');
         }
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // Redirect according to the user's role.
+        if ($request->user()->role === 'admin') {
+            return redirect()->route('admin.index');
+        }
+
+        return redirect()->route('dashboard');
     }
 
     /**

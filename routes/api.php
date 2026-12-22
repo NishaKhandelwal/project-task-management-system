@@ -3,12 +3,14 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\TaskController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\AdminUserController;
+use App\Http\Controllers\OAuthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Http\Middleware\CheckToken;
-use App\Http\Controllers\OAuthController;
-use App\Http\Controllers\Api\DashboardController;
-use App\Http\Controllers\Api\ProfileController;
+
 Route::name('api.')->group(function () {
 
     // API authentication
@@ -16,21 +18,26 @@ Route::name('api.')->group(function () {
         ->middleware('throttle:5,1');
 
     Route::middleware('auth:api')->group(function () {
+
         // Dashboard
-        // Dashboard: requires both project and task read permissions
         Route::get('/dashboard', [DashboardController::class, 'index'])
             ->middleware([
                 CheckToken::using('projects:read'),
                 CheckToken::using('tasks:read'),
             ])
             ->name('dashboard');
+
         // Logout
         Route::post('/logout', [AuthController::class, 'logout'])
             ->name('logout');
+
+        // OAuth token management
         Route::post('/oauth/refresh', [OAuthController::class, 'refresh'])
             ->name('oauth.refresh');
+
         Route::post('/oauth/revoke', [OAuthController::class, 'revoke'])
             ->name('oauth.revoke');
+
         // Profile: read permission
         Route::get('/profile', [ProfileController::class, 'show'])
             ->middleware(CheckToken::using('user:read'))
@@ -44,16 +51,35 @@ Route::name('api.')->group(function () {
 
             Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
                 ->name('profile.password.update');
+
             Route::delete('/profile', [ProfileController::class, 'destroy'])
                 ->name('profile.destroy');
-
         });
-        // User information: read permission
+
+        // User information
         Route::get('/user', function (Request $request) {
             return $request->user();
         })
             ->middleware(CheckToken::using('user:read'))
             ->name('user');
+
+        // Admin user management
+        Route::get('/admin/users', [AdminUserController::class, 'index'])
+            ->middleware([
+                'can:access-admin',
+                CheckToken::using('user:read'),
+            ])
+            ->name('admin.users.index');
+
+        Route::patch('/admin/users/{user}/role', [
+            AdminUserController::class,
+            'updateRole',
+        ])
+            ->middleware([
+                'can:access-admin',
+                CheckToken::using('user:write'),
+            ])
+            ->name('admin.users.role.update');
 
         // Project read operations
         Route::middleware(CheckToken::using('projects:read'))->group(function () {

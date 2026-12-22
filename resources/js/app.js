@@ -150,9 +150,41 @@ $(document).on('submit', '[data-ajax-form]', function (event) {
         success: function (response) {
             if (response.redirect_url) {
                 window.location.href = response.redirect_url;
+                return;
             }
-        },
 
+            if (
+                form.attr('id') === 'project-modal-form' ||
+                form.attr('id') === 'task-modal-form' ||
+                form.attr('id') === 'admin-project-modal-form'
+            ) {
+                const formId = form.attr('id');
+
+                const modalId = formId === 'task-modal-form'
+                    ? 'task-modal'
+                    : formId === 'admin-project-modal-form'
+                        ? 'admin-project-modal'
+                        : 'project-modal';
+
+                const modal = document.getElementById(modalId);
+
+                modal.close();
+                form[0].reset();
+
+                form.find('input[name="_method"]').remove();
+
+                // Reload the Admin Dashboard to update its project list and statistics.
+                if (formId === 'admin-project-modal-form') {
+                    window.location.reload();
+                    return;
+                }
+
+                loadAjaxList(window.location.href).done(function () {
+                    showAjaxMessage(response.message, 'success');
+                });
+            }
+            
+        },
         error: function (xhr) {
             const response = xhr.responseJSON;
 
@@ -254,7 +286,123 @@ $(document).on('submit', '[data-ajax-delete]', function (event) {
         }
     });
 });
+// Open the modal for creating a project.
+$(document).on('click', '[data-open-project-modal]', function () {
+    const modal = document.getElementById('project-modal');
+    const form = $('#project-modal-form');
 
+    form[0].reset();
+    form.attr('action', form.data('store-url') || '/projects');
+
+    // Remove PUT method spoofing when creating a project.
+    form.find('input[name="_method"]').remove();
+
+    form.find('[data-error-for]').text('');
+    form.find('.ajax-form-error').remove();
+
+    $('#project-modal-title').text('Create Project');
+    $('#project-modal-submit').text('Create Project');
+
+    modal.showModal();
+});
+
+// Open the modal with existing details for editing.
+$(document).on('click', '[data-edit-project]', function () {
+    const button = $(this);
+    const form = $('#project-modal-form');
+    const modal = document.getElementById('project-modal');
+
+    form[0].reset();
+
+    form.attr('action', button.attr('data-update-url'));
+
+    // Add PUT method spoofing for Laravel.
+    form.find('input[name="_method"]').remove();
+
+    $('<input>', {
+        type: 'hidden',
+        name: '_method',
+        value: 'PUT'
+    }).appendTo(form);
+
+    $('#modal-project-name').val(button.attr('data-name'));
+    $('#modal-project-description').val(button.attr('data-description'));
+
+    form.find('[data-error-for]').text('');
+    form.find('.ajax-form-error').remove();
+
+    $('#project-modal-title').text('Edit Project');
+    $('#project-modal-submit').text('Update Project');
+
+    modal.showModal();
+});
+
+// Close the modal.
+$(document).on('click', '[data-close-project-modal]', function () {
+    document.getElementById('project-modal').close();
+});
+// Open the modal for creating a task.
+$(document).on('click', '[data-open-task-modal]', function () {
+    const modal = document.getElementById('task-modal');
+    const form = $('#task-modal-form');
+
+    form[0].reset();
+
+    form.attr('action', form.attr('data-store-url'));
+
+    // Remove PUT method spoofing when creating a task.
+    form.find('input[name="_method"]').remove();
+
+    form.find('[data-error-for]').text('');
+    form.find('.ajax-form-error').remove();
+
+    $('#task-modal-title').text('Create Task');
+    $('#task-modal-submit').text('Create Task');
+
+    modal.showModal();
+});
+
+// Open the modal with existing task details for editing.
+$(document).on('click', '[data-edit-task]', function () {
+    const button = $(this);
+    const form = $('#task-modal-form');
+    const modal = document.getElementById('task-modal');
+
+    form[0].reset();
+
+    form.attr('action', button.attr('data-update-url'));
+
+    // Add PUT method spoofing for Laravel.
+    form.find('input[name="_method"]').remove();
+
+    $('<input>', {
+        type: 'hidden',
+        name: '_method',
+        value: 'PUT'
+    }).appendTo(form);
+
+    // Populate the form with existing task details.
+    $('#modal-task-project').val(button.attr('data-project-id'));
+    $('#modal-task-title').val(button.attr('data-title'));
+    $('#modal-task-description').val(button.attr('data-description'));
+    $('#modal-task-status').val(button.attr('data-status'));
+    $('#modal-task-due-date').val(button.attr('data-due-date'));
+    // Populate the existing assignee for administrators.
+    $('#modal-task-assignee').val(button.attr('data-assignee-id'));
+
+    form.find('[data-error-for]').text('');
+    form.find('.ajax-form-error').remove();
+
+    $('#task-modal-title').text('Edit Task');
+    $('#task-modal-submit').text('Update Task');
+
+    modal.showModal();
+});
+
+// Close the Task modal.
+$(document).on('click', '[data-close-task-modal]', function () {
+    document.getElementById('task-modal').close();
+});
 // Support the browser's back and forward buttons.
 window.addEventListener('popstate', function () {
     if ($('#ajax-list-container').length) {
@@ -262,3 +410,51 @@ window.addEventListener('popstate', function () {
         loadAjaxList(window.location.href, false);
     }
 });
+
+// Admin dashboard tabs
+$(function () {
+    $('[data-admin-tabs]').each(function () {
+        const container = $(this);
+        const tabs = container.find('[data-admin-tab]');
+        const panels = container.find('[data-admin-panel]');
+
+        tabs.on('click', function () {
+            const selectedTab = $(this).attr('data-admin-tab');
+
+            tabs.each(function () {
+                const isActive =
+                    $(this).attr('data-admin-tab') === selectedTab;
+
+                $(this)
+                    .attr('aria-selected', isActive ? 'true' : 'false')
+                    .attr('tabindex', isActive ? '0' : '-1')
+                    .toggleClass('active', isActive);
+            });
+
+            panels.each(function () {
+                const isActive =
+                    $(this).attr('data-admin-panel') === selectedTab;
+
+                $(this).prop('hidden', !isActive);
+            });
+        });
+    });
+    // Open the admin project creation modal.
+    $(document).on('click', '[data-open-admin-project-modal]', function () {
+        const modal = document.getElementById('admin-project-modal');
+        const form = $('#admin-project-modal-form');
+
+        form[0].reset();
+        form.find('[data-error-for]').text('');
+        form.find('.ajax-form-error').remove();
+
+        modal.showModal();
+    });
+
+    // Close the admin project creation modal.
+    $(document).on('click', '[data-close-admin-project-modal]', function () {
+        document.getElementById('admin-project-modal').close();
+    });
+});
+
+

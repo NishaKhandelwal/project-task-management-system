@@ -11,13 +11,14 @@
             <p>Manage all your projects in one place.</p>
         </div>
 
-        <a
-            href="{{ route('projects.create') }}"
+        <button
+            type="button"
             class="btn"
             style="background: #2563eb; color: #ffffff; font-weight: 600;"
+            data-open-project-modal
         >
             + Add New Project
-        </a>
+        </button>
     </div>
 
     @if(session('success'))
@@ -59,5 +60,6 @@
     <div id="ajax-list-container">
         @include('projects._list')
     </div>
+    @include('projects._modal')
 
 @endsection

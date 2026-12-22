@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\Request;
 
@@ -12,39 +13,49 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        // Retrieve tasks belonging only to the authenticated user's projects.
-        $userTasks = Task::whereHas('project', function ($query) use ($user) {
-            $query->where('user_id', $user->id);
-        });
+        // Admins see statistics for the entire system.
+        if ($user->role === 'admin') {
+            $projects = Project::query();
+
+            $tasks = Task::query();
+        } else {
+            // Normal users see statistics for their own projects.
+            $projects = $user->projects();
+
+            $tasks = Task::whereHas('project', function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            });
+        }
 
         // Project statistics.
-        $totalProjects = $user->projects()->count();
+        $totalProjects = (clone $projects)->count();
 
         // Task statistics.
-        $totalTasks = (clone $userTasks)->count();
+        $totalTasks = (clone $tasks)->count();
 
-        $pendingTasks = (clone $userTasks)
+        $pendingTasks = (clone $tasks)
             ->where('status', 'Pending')
             ->count();
 
-        $inProgressTasks = (clone $userTasks)
+        $inProgressTasks = (clone $tasks)
             ->where('status', 'In Progress')
             ->count();
 
-        $completedTasks = (clone $userTasks)
+        $completedTasks = (clone $tasks)
             ->where('status', 'Completed')
             ->count();
 
         // Five most recently created projects.
-        $recentProjects = $user->projects()
+        $recentProjects = (clone $projects)
+            ->with(['user:id,name'])
             ->withCount('tasks')
             ->latest()
             ->take(5)
             ->get();
 
         // Five most recently created tasks.
-        $recentTasks = (clone $userTasks)
-            ->with('project')
+        $recentTasks = (clone $tasks)
+            ->with('project.user:id,name')
             ->latest()
             ->take(5)
             ->get();

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -17,7 +16,12 @@
         <div class="site-header-inner">
 
             {{-- Application Brand --}}
-            <a href="{{ route('dashboard') }}" class="brand">
+            <a
+                href="{{ auth()->check() && auth()->user()->role === 'admin'
+                    ? route('admin.index')
+                    : route('dashboard') }}"
+                class="brand"
+            >
                 <span class="brand-mark">P</span>
                 <span>Project & Task Management</span>
             </a>
@@ -27,26 +31,49 @@
                 {{-- Main Navigation --}}
                 <nav class="primary-nav">
                     @auth
-                        <a href="{{ route('dashboard') }}"
-                           class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                            Dashboard
-                        </a>
 
-                        <a href="{{ route('projects.index') }}"
-                           class="nav-link {{ request()->routeIs('projects.*') ? 'active' : '' }}">
+                        {{-- Role-aware Dashboard Navigation --}}
+                        @if (auth()->user()->role === 'admin')
+
+                            <a
+                                href="{{ route('admin.index') }}"
+                                class="nav-link {{ request()->routeIs('admin.index') ? 'active' : '' }}"
+                            >
+                                Admin Dashboard
+                            </a>
+
+                        @else
+
+                            <a
+                                href="{{ route('dashboard') }}"
+                                class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                            >
+                                Dashboard
+                            </a>
+
+                        @endif
+
+                        <a
+                            href="{{ route('projects.index') }}"
+                            class="nav-link {{ request()->routeIs('projects.*') ? 'active' : '' }}"
+                        >
                             Projects
                         </a>
 
-                        <a href="{{ route('tasks.index') }}"
-                           class="nav-link {{ request()->routeIs('tasks.*') ? 'active' : '' }}">
+                        <a
+                            href="{{ route('tasks.index') }}"
+                            class="nav-link {{ request()->routeIs('tasks.*') ? 'active' : '' }}"
+                        >
                             Tasks
                         </a>
+
                     @endauth
                 </nav>
 
                 {{-- User Actions --}}
                 <div class="header-actions">
                     @auth
+
                         <a href="{{ route('profile.edit') }}" class="user-profile">
                             <span class="user-avatar">
                                 {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
@@ -64,7 +91,9 @@
                                 Logout
                             </button>
                         </form>
+
                     @else
+
                         <a href="{{ route('login') }}" class="nav-link">
                             Login
                         </a>
@@ -72,6 +101,7 @@
                         <a href="{{ route('register') }}" class="login-button">
                             Get Started
                         </a>
+
                     @endauth
                 </div>
 

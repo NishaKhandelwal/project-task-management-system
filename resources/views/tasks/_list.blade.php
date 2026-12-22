@@ -32,6 +32,10 @@
                 <strong>Status:</strong>
                 <span class="status">{{ $task->status }}</span>
             </p>
+            <p>
+                <strong>Assigned To:</strong>
+                {{ $task->assignee->name ?? 'Unassigned' }}
+            </p>
 
             <p>
                 <strong>Due Date:</strong>
@@ -44,9 +48,20 @@
                     View
                 </a>
 
-                <a href="{{ route('tasks.edit', $task->id) }}" class="btn">
+                <button
+                    type="button"
+                    class="btn"
+                    data-edit-task
+                    data-update-url="{{ route('tasks.update', $task->id) }}"
+                    data-project-id="{{ $task->project_id }}"
+                    data-title="{{ $task->title }}"
+                    data-description="{{ $task->description }}"
+                    data-status="{{ $task->status }}"
+                    data-due-date="{{ $task->due_date?->format('Y-m-d') ?? '' }}"
+                    data-assignee-id="{{ $task->assignee_id }}"
+                >
                     Edit
-                </a>
+                </button>
 
                 <form
                     action="{{ route('tasks.destroy', $task->id) }}"
