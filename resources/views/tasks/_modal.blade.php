@@ -91,6 +91,26 @@
 
             <small class="error-text" data-error-for="due_date"></small>
         </div>
+        @if(auth()->user()->role === 'admin')
+            <div class="form-group">
+                <label for="modal-task-assignee">Assign To</label>
+
+                <select
+                    name="assignee_id"
+                    id="modal-task-assignee"
+                >
+                    <option value="">Unassigned</option>
+
+                    @foreach($users as $user)
+                        <option value="{{ $user->id }}">
+                            {{ $user->name }}
+                        </option>
+                    @endforeach
+                </select>
+
+                <small class="error-text" data-error-for="assignee_id"></small>
+            </div>
+        @endif
 
         <div class="actions">
             <button type="submit" class="btn" id="task-modal-submit">
@@ -107,5 +127,6 @@
         </div>
 
     </form>
+
 
 </dialog>

@@ -70,10 +70,36 @@ class TaskController extends Controller
             $projectsResponse->successful(),
             $projectsResponse->status()
         );
-
         $projects = collect($projectsResponse->object()->projects->data);
 
-        return view('tasks.index', compact('tasks', 'projects'));
+        // Only administrators need the user list for task assignment.
+        $users = collect();
+
+        if ($request->user()->role === 'admin') {
+            $usersResponse = $apiClient->send(
+                $request,
+                'GET',
+                'admin/users',
+                ['for_assignment' => 1]
+            );
+
+            abort_unless(
+                $usersResponse->successful(),
+                $usersResponse->status()
+            );
+
+            $users = collect(
+                $usersResponse->object()->assignable_users
+            );
+        }
+
+        return view('tasks.index', compact(
+            'tasks',
+            'projects',
+            'users'
+        ));
+
+        
     }
 
     public function create(

@@ -38,20 +38,30 @@ class AdminAccessTest extends TestCase
                     'total' => 0,
                 ],
             ], 200),
+            '*api/admin/users*' => Http::response([
+                'users' => [
+                    'data' => [],
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => 10,
+                    'total' => 0,
+                ],
+            ], 200),
         ]);
 
-        $this->actingAs($admin)
+        $response = $this->actingAs($admin,'web')
             ->withSession([
                 'oauth_tokens' => [
                     'access_token' => 'test-access-token',
                     'refresh_token' => 'test-refresh-token',
                 ],
             ])
-            ->get('/admin')
-            ->assertOk()
-            ->assertSee('Admin Dashboard')
-            ->assertSee('5')
-            ->assertSee('12');
+            ->get('/admin');
+
+        $response->assertOk()
+        ->assertSee('Admin Dashboard')
+        ->assertSee('5')
+        ->assertSee('12');
     }
 
     public function test_normal_user_cannot_access_admin_dashboard(): void

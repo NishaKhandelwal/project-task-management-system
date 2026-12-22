@@ -41,7 +41,7 @@ class OAuthController extends Controller
             'client_id' => config('services.oauth_demo.client_id'),
             'redirect_uri' => config('services.oauth_demo.redirect_uri'),
             'response_type' => 'code',
-            'scope' => 'user:read user:write projects:read projects:write tasks:read tasks:write',
+            'scope' => 'user:read user:write projects:read projects:write tasks:read tasks:write users:read users:write',
             'state' => $state,
             'code_challenge' => $codeChallenge,
             'code_challenge_method' => 'S256',

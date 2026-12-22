@@ -43,22 +43,38 @@ class ProjectController extends Controller
         ], 200);
     }
     // Create a new project
+    
     public function store(Request $request)
     {
         $this->authorize('create', Project::class);
 
-        $validated = $request->validate([
+        $isAdmin = $request->user()->role === 'admin';
+
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-        ]);
+        ];
 
-        $project = $request->user()
-            ->projects()
-            ->create($validated);
+        // Only administrators can select a project owner.
+        if ($isAdmin) {
+            $rules['user_id'] = ['required', 'integer', 'exists:users,id'];
+        }
+
+        $validated = $request->validate($rules);
+
+        if ($isAdmin) {
+            $owner = \App\Models\User::findOrFail($validated['user_id']);
+        } else {
+            $owner = $request->user();
+        }
+
+        unset($validated['user_id']);
+
+        $project = $owner->projects()->create($validated);
 
         return response()->json([
             'message' => 'Project created successfully.',
-            'project' => $project,
+            'project' => $project->load('user:id,name'),
         ], 201);
     }
 

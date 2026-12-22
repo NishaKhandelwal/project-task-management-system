@@ -153,18 +153,31 @@ $(document).on('submit', '[data-ajax-form]', function (event) {
                 return;
             }
 
-            if (form.attr('id') === 'project-modal-form' || form.attr('id') === 'task-modal-form'
+            if (
+                form.attr('id') === 'project-modal-form' ||
+                form.attr('id') === 'task-modal-form' ||
+                form.attr('id') === 'admin-project-modal-form'
             ) {
-                const isTaskModal = form.attr('id') === 'task-modal-form';
+                const formId = form.attr('id');
 
-                const modal = document.getElementById(
-                    isTaskModal ? 'task-modal' : 'project-modal'
-                );
+                const modalId = formId === 'task-modal-form'
+                    ? 'task-modal'
+                    : formId === 'admin-project-modal-form'
+                        ? 'admin-project-modal'
+                        : 'project-modal';
+
+                const modal = document.getElementById(modalId);
 
                 modal.close();
                 form[0].reset();
 
                 form.find('input[name="_method"]').remove();
+
+                // Reload the Admin Dashboard to update its project list and statistics.
+                if (formId === 'admin-project-modal-form') {
+                    window.location.reload();
+                    return;
+                }
 
                 loadAjaxList(window.location.href).done(function () {
                     showAjaxMessage(response.message, 'success');
@@ -374,6 +387,8 @@ $(document).on('click', '[data-edit-task]', function () {
     $('#modal-task-description').val(button.attr('data-description'));
     $('#modal-task-status').val(button.attr('data-status'));
     $('#modal-task-due-date').val(button.attr('data-due-date'));
+    // Populate the existing assignee for administrators.
+    $('#modal-task-assignee').val(button.attr('data-assignee-id'));
 
     form.find('[data-error-for]').text('');
     form.find('.ajax-form-error').remove();
@@ -395,3 +410,51 @@ window.addEventListener('popstate', function () {
         loadAjaxList(window.location.href, false);
     }
 });
+
+// Admin dashboard tabs
+$(function () {
+    $('[data-admin-tabs]').each(function () {
+        const container = $(this);
+        const tabs = container.find('[data-admin-tab]');
+        const panels = container.find('[data-admin-panel]');
+
+        tabs.on('click', function () {
+            const selectedTab = $(this).attr('data-admin-tab');
+
+            tabs.each(function () {
+                const isActive =
+                    $(this).attr('data-admin-tab') === selectedTab;
+
+                $(this)
+                    .attr('aria-selected', isActive ? 'true' : 'false')
+                    .attr('tabindex', isActive ? '0' : '-1')
+                    .toggleClass('active', isActive);
+            });
+
+            panels.each(function () {
+                const isActive =
+                    $(this).attr('data-admin-panel') === selectedTab;
+
+                $(this).prop('hidden', !isActive);
+            });
+        });
+    });
+    // Open the admin project creation modal.
+    $(document).on('click', '[data-open-admin-project-modal]', function () {
+        const modal = document.getElementById('admin-project-modal');
+        const form = $('#admin-project-modal-form');
+
+        form[0].reset();
+        form.find('[data-error-for]').text('');
+        form.find('.ajax-form-error').remove();
+
+        modal.showModal();
+    });
+
+    // Close the admin project creation modal.
+    $(document).on('click', '[data-close-admin-project-modal]', function () {
+        document.getElementById('admin-project-modal').close();
+    });
+});
+
+

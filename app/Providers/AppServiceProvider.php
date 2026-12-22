@@ -20,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-admin', function ($user) {
             return $user->role === 'admin';
         });
+        Gate::define('access-user', function ($user) {
+            return $user->role === 'user';
+        });
 
         // Passport configuration
         Passport::authorizationView('oauth.authorize');
@@ -31,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
             'projects:write' => 'Create, update and delete your projects.',
             'tasks:read' => 'View your tasks.',
             'tasks:write' => 'Create, update and delete your tasks.',
+            'users:read' => 'View all registered users.',
+            'users:write' => 'Manage user roles.',
         ]);
 
         Passport::tokensExpireIn(CarbonInterval::minutes(5));

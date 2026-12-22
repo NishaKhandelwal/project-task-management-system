@@ -42,6 +42,27 @@
 
             <p class="error" data-error-for="description"></p>
         </div>
+        @if(auth()->user()->role === 'admin')
+            <div class="form-group">
+                <label for="modal-project-owner">Assign Owner</label>
+
+                <select
+                    name="user_id"
+                    id="modal-project-owner"
+                    required
+                >
+                    <option value="">Select a User</option>
+
+                    @foreach($users as $user)
+                        <option value="{{ $user->id }}">
+                            {{ $user->name }}
+                        </option>
+                    @endforeach
+                </select>
+
+                <p class="error" data-error-for="user_id"></p>
+            </div>
+        @endif
 
         <div class="actions">
             <button type="submit" class="btn" id="project-modal-submit">

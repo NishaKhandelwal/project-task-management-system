@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -11,12 +10,29 @@ use App\Http\Controllers\AdminController;
 
 /*
 |--------------------------------------------------------------------------
+| Admin routes
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'can:access-admin', 'oauth.session'])->group(function () {
+
+    Route::get('/admin', [AdminController::class, 'index'])
+        ->name('admin.index');
+
+    Route::patch('/admin/users/{user}/role', [
+        AdminController::class,
+        'updateUserRole',
+    ])->name('admin.users.role.update');
+    
+});
+
+
+/*
+|--------------------------------------------------------------------------
 | Public OAuth routes
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'can:access-admin', 'oauth.session'])
-    ->get('/admin', [AdminController::class, 'index'])
-    ->name('admin.index');
+
 Route::get('/oauth/start', [OAuthController::class, 'redirect'])
     ->name('oauth.start');
 
@@ -29,7 +45,7 @@ Route::get('/oauth/callback', [OAuthController::class, 'callback'])
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'oauth.session'])->group(function (){
+Route::middleware(['auth', 'oauth.session'])->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])
         ->name('dashboard');
@@ -49,8 +65,10 @@ Route::middleware(['auth', 'oauth.session'])->group(function (){
 
     Route::get('/oauth/success', [OAuthController::class, 'success'])
         ->name('oauth.success');
+
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
         ->name('profile.password.update');
+
     Route::post('/oauth/refresh', [OAuthController::class, 'refresh'])
         ->name('oauth.refresh');
 

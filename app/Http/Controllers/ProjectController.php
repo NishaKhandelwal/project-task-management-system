@@ -50,7 +50,19 @@ class ProjectController extends Controller
                 'query' => $request->query(),
             ]
         );
+        $users = [];
+        if ($request->user()->role === 'admin') {
+            $usersResponse = $apiClient->send(
+                $request,
+                'GET',
+                'admin/users',
+                ['for_assignment' => 1]
+            );
 
+            abort_unless($usersResponse->successful(), $usersResponse->status());
+
+            $users = $usersResponse->object()->assignable_users;
+        }
         // AJAX requests only need the updated list HTML.
         if ($request->expectsJson()) {
             return response()->json([
@@ -61,7 +73,7 @@ class ProjectController extends Controller
             ]);
         }
 
-        return view('projects.index', compact('projects'));
+        return view('projects.index', compact('projects', 'users'));
     }
 
     public function create(): View

@@ -32,6 +32,10 @@
                 <strong>Status:</strong>
                 <span class="status">{{ $task->status }}</span>
             </p>
+            <p>
+                <strong>Assigned To:</strong>
+                {{ $task->assignee->name ?? 'Unassigned' }}
+            </p>
 
             <p>
                 <strong>Due Date:</strong>
@@ -54,6 +58,7 @@
                     data-description="{{ $task->description }}"
                     data-status="{{ $task->status }}"
                     data-due-date="{{ $task->due_date?->format('Y-m-d') ?? '' }}"
+                    data-assignee-id="{{ $task->assignee_id }}"
                 >
                     Edit
                 </button>

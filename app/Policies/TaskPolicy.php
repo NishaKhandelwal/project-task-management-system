@@ -16,14 +16,20 @@ class TaskPolicy
 
     public function view(User $user, Task $task): Response
     {
-        return $user->id === $task->project->user_id
+        return (
+            $user->id === $task->project->user_id ||
+            $user->id === $task->assignee_id
+        )
             ? Response::allow()
             : Response::denyAsNotFound();
     }
 
     public function create(User $user, Project $project): Response
     {
-        return $user->id === $project->user_id
+        return (
+            $user->role === 'admin' ||
+            $user->id === $project->user_id
+        )
             ? Response::allow()
             : Response::denyAsNotFound();
     }

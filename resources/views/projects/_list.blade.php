@@ -13,6 +13,10 @@
             <p>
                 {{ $project->description ?: 'No description provided.' }}
             </p>
+            <p>
+                <strong>Owner:</strong>
+                {{ $project->user->name ?? 'Unknown' }}
+            </p>
 
             <p>
                 <strong>Tasks:</strong>
