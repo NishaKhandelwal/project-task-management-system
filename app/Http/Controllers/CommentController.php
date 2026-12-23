@@ -9,39 +9,42 @@ use Illuminate\Http\Request;
 
 class CommentController extends Controller
 {
+    // API path and web route prefix.
+    protected string $type = 'tasks';
+
     public function __construct(private OAuthApiClient $api)
     {
     }
 
-    public function index(Request $request, string $task): JsonResponse
+    public function index(Request $request, string $id): JsonResponse
     {
-        return $this->list($request, $task);
+        return $this->list($request, $id);
     }
 
-    public function store(Request $request, string $task): JsonResponse
+    public function store(Request $request, string $id): JsonResponse
     {
-        $response = $this->api->send($request, 'POST', "tasks/{$task}/comments", [],
+        $response = $this->api->send($request, 'POST', "{$this->type}/{$id}/comments", [],
             $request->only('body', 'parent_id'));
 
-        return $this->respond($request, $task, $response);
+        return $this->respond($request, $id, $response);
     }
 
-    public function update(Request $request, string $task, string $comment): JsonResponse
+    public function update(Request $request, string $id, string $comment): JsonResponse
     {
-        $response = $this->api->send($request, 'PUT', "tasks/{$task}/comments/{$comment}", [],
+        $response = $this->api->send($request, 'PUT', "{$this->type}/{$id}/comments/{$comment}", [],
             $request->only('body'));
 
-        return $this->respond($request, $task, $response);
+        return $this->respond($request, $id, $response);
     }
 
-    public function destroy(Request $request, string $task, string $comment): JsonResponse
+    public function destroy(Request $request, string $id, string $comment): JsonResponse
     {
-        $response = $this->api->send($request, 'DELETE', "tasks/{$task}/comments/{$comment}");
+        $response = $this->api->send($request, 'DELETE', "{$this->type}/{$id}/comments/{$comment}");
 
-        return $this->respond($request, $task, $response);
+        return $this->respond($request, $id, $response);
     }
 
-    private function respond(Request $request, string $task, Response $response): JsonResponse
+    private function respond(Request $request, string $id, Response $response): JsonResponse
     {
         if ($response->status() === 422) {
             return response()->json($response->json(), 422);
@@ -49,20 +52,20 @@ class CommentController extends Controller
 
         abort_unless($response->successful(), $response->status());
 
-        return $this->list($request, $task);
+        return $this->list($request, $id);
     }
 
     // Return the refreshed comments HTML.
-    private function list(Request $request, string $task): JsonResponse
+    private function list(Request $request, string $id): JsonResponse
     {
-        $response = $this->api->send($request, 'GET', "tasks/{$task}/comments");
+        $response = $this->api->send($request, 'GET', "{$this->type}/{$id}/comments");
 
         abort_unless($response->successful(), $response->status());
 
         return response()->json([
             'html' => view('comments._list', [
                 'comments' => $response->object()->comments,
-                'url' => route('tasks.comments.index', $task),
+                'url' => route("{$this->type}.comments.index", $id),
             ])->render(),
         ]);
     }

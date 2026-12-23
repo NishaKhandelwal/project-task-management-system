@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\Task;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -13,12 +14,12 @@ class CommentController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index(Request $request, string $task)
+    public function index(Request $request, string $id)
     {
-        $task = $this->task($task);
+        $resource = $this->resource($id);
         $userId = $request->user()->id;
 
-        $comments = $task->comments()
+        $comments = $resource->comments()
             ->withTrashed()
             ->whereNull('parent_id')
             // Keep a deleted comment only if it still has replies.
@@ -34,9 +35,9 @@ class CommentController extends Controller
         return response()->json(['comments' => $comments]);
     }
 
-    public function store(Request $request, string $task)
+    public function store(Request $request, string $id)
     {
-        $task = $this->task($task);
+        $resource = $this->resource($id);
 
         $data = $request->validate([
             'body' => ['required', 'string', 'max:2000'],
@@ -45,8 +46,8 @@ class CommentController extends Controller
 
         $parentId = $data['parent_id'] ?? null;
 
-        // A reply must target a top-level comment on this same task.
-        if ($parentId && ! $task->comments()->whereNull('parent_id')->whereKey($parentId)->exists()) {
+        // A reply must target a top-level comment on this same task or project.
+        if ($parentId && ! $resource->comments()->whereNull('parent_id')->whereKey($parentId)->exists()) {
             throw ValidationException::withMessages([
                 'body' => 'You cannot reply to this comment.',
             ]);
@@ -55,14 +56,14 @@ class CommentController extends Controller
         $comment = new Comment(['body' => $data['body']]);
         $comment->user_id = $request->user()->id;
         $comment->parent_id = $parentId;
-        $task->comments()->save($comment);
+        $resource->comments()->save($comment);
 
         return response()->json(['message' => 'Comment posted.'], 201);
     }
 
-    public function update(Request $request, string $task, string $comment)
+    public function update(Request $request, string $id, string $comment)
     {
-        $comment = $this->task($task)->comments()->findOrFail($comment);
+        $comment = $this->resource($id)->comments()->findOrFail($comment);
         $this->authorize('update', $comment);
 
         $comment->update($request->validate([
@@ -72,16 +73,16 @@ class CommentController extends Controller
         return response()->json(['message' => 'Comment updated.']);
     }
 
-    public function destroy(string $task, string $comment)
+    public function destroy(string $id, string $comment)
     {
-        $comment = $this->task($task)->comments()->findOrFail($comment);
+        $comment = $this->resource($id)->comments()->findOrFail($comment);
         $this->authorize('delete', $comment);
         $comment->delete();
 
         return response()->json(['message' => 'Comment deleted.']);
     }
 
-    private function task(string $id): Task
+    protected function resource(string $id): Model
     {
         $task = Task::with('project')->findOrFail($id);
         $this->authorize('view', $task);

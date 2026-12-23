@@ -86,7 +86,8 @@ class ProjectController extends Controller
             ->findOrFail($id);
 
         $this->authorize('view', $project);
-
+        $project = Project::with('tasks.assignee:id,name')
+            ->findOrFail($id);
         return response()->json([
             'project' => $project,
         ], 200);
