@@ -327,6 +327,7 @@ $(document).on('click', '[data-edit-project]', function () {
 
     $('#modal-project-name').val(button.attr('data-name'));
     $('#modal-project-description').val(button.attr('data-description'));
+    $('#modal-project-owner').val(button.attr('data-owner-id'));
 
     form.find('[data-error-for]').text('');
     form.find('.ajax-form-error').remove();

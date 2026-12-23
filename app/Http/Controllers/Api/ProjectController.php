@@ -57,12 +57,12 @@ class ProjectController extends Controller
 
         // Only administrators can select a project owner.
         if ($isAdmin) {
-            $rules['user_id'] = ['required', 'integer', 'exists:users,id'];
+            $rules['user_id'] = ['sometimes', 'required', 'integer', 'exists:users,id'];
         }
 
         $validated = $request->validate($rules);
 
-        if ($isAdmin) {
+        if (isset($validated['user_id'])) {
             $owner = \App\Models\User::findOrFail($validated['user_id']);
         } else {
             $owner = $request->user();
@@ -106,6 +106,11 @@ class ProjectController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
         ]);
+
+        if ($request->user()->role === 'admin') {
+            $owner = $request->validate(['user_id' => ['sometimes', 'required', 'integer', 'exists:users,id']]);
+            $project->user_id = $owner['user_id'] ?? $project->user_id;
+        }
 
         $project->update($validated);
 

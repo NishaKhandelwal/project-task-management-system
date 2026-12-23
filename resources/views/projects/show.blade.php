@@ -19,7 +19,7 @@
     @endif
 
     <div class="actions">
-        @if(auth()->id() === ($project->user_id ?? null))
+        @if($manages)
             <a href="{{ route('projects.edit', $project->id) }}" class="btn">Edit Project</a>
         @endif
         @if($manages)

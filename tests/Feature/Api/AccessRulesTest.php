@@ -30,6 +30,22 @@ class AccessRulesTest extends TestCase
         $this->getJson("/api/projects/{$project->id}")->assertNotFound();
     }
 
+    public function test_admin_can_change_roles_and_project_owners(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+        $project = User::factory()->create()->projects()->create(['name' => 'P']);
+
+        Passport::actingAs($admin, ['*']);
+
+        $this->putJson("/api/projects/{$project->id}", ['name' => 'New', 'user_id' => $user->id])->assertOk();
+        $this->assertDatabaseHas('projects', ['id' => $project->id, 'user_id' => $user->id]);
+
+        $this->patchJson("/api/admin/users/{$user->id}/role", ['role' => 'admin'])->assertOk();
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'role' => 'admin']);
+        $this->patchJson("/api/admin/users/{$admin->id}/role", ['role' => 'user'])->assertForbidden();
+    }
+
     public function test_admin_can_reassign_a_task(): void
     {
         $user = User::factory()->create();

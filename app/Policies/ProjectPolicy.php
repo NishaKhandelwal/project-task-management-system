@@ -39,7 +39,7 @@ class ProjectPolicy
 
     public function update(User $user, Project $project): Response
     {
-        return $user->id === $project->user_id
+        return $project->isManagedBy($user)
             ? Response::allow()
             : Response::denyAsNotFound();
     }
