@@ -1,6 +1,6 @@
 import Alpine from 'alpinejs';
 import $ from 'jquery';
-
+import './comments';
 window.Alpine = Alpine;
 window.$ = window.jQuery = $;
 
