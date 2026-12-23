@@ -85,7 +85,7 @@ class ProjectController extends Controller
         $this->authorize('view', $project);
 
         $user = $request->user();
-        $manages = $user->role === 'admin' || $user->id === $project->user_id;
+        $manages = $project?->isManagedBy($user);
         // Assignees receive only their own tasks.
         $own = fn ($q) => $manages ? $q : $q->where('assignee_id', $user->id);
 

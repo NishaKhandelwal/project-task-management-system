@@ -26,7 +26,7 @@ class ProjectPolicy
     // Admin, owner, or anyone with a task currently assigned in the project.
     private function participates(User $user, Project $project): Response
     {
-        return ($user->role === 'admin' || $user->id === $project->user_id
+        return ($project?->isManagedBy($user)
                 || $project->tasks()->where('assignee_id', $user->id)->exists())
             ? Response::allow()
             : Response::denyAsNotFound();

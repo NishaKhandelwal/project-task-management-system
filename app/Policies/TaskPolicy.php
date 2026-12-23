@@ -17,8 +17,7 @@ class TaskPolicy
     public function view(User $user, Task $task): Response
     {
         return (
-            $user->role === 'admin' ||
-            $user->id === $task->project->user_id ||
+            $task->project?->isManagedBy($user) ||
             $user->id === $task->assignee_id
         )
             ? Response::allow()
@@ -28,8 +27,7 @@ class TaskPolicy
     public function create(User $user, Project $project): Response
     {
         return (
-            $user->role === 'admin' ||
-            $user->id === $project->user_id
+            $project?->isManagedBy($user)
         )
             ? Response::allow()
             : Response::denyAsNotFound();
@@ -37,21 +35,21 @@ class TaskPolicy
 
     public function updateStatus(User $user, Task $task): Response
     {
-        return ($user->role === 'admin' || $user->id === $task->project->user_id || $user->id === $task->assignee_id)
+        return ($task->project?->isManagedBy($user) || $user->id === $task->assignee_id)
             ? Response::allow()
             : Response::denyAsNotFound();
     }
 
     public function update(User $user, Task $task): Response
     {
-        return $user->role === 'admin' || $user->id === $task->project->user_id
+        return $task->project?->isManagedBy($user)
             ? Response::allow()
             : Response::denyAsNotFound();
     }
 
     public function delete(User $user, Task $task): Response
     {
-        return $user->role === 'admin' || $user->id === $task->project->user_id
+        return $task->project?->isManagedBy($user)
             ? Response::allow()
             : Response::denyAsNotFound();
     }
