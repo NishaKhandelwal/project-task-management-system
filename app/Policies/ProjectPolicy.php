@@ -20,6 +20,14 @@ class ProjectPolicy
             : Response::denyAsNotFound();
     }
 
+    // Kept separate from "view" so widening access later does not open discussions.
+    public function discuss(User $user, Project $project): Response
+    {
+        return ($user->role === 'admin' || $user->id === $project->user_id)
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
     public function create(User $user): bool
     {
         return true;
