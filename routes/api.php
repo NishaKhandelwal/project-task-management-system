@@ -134,3 +134,4 @@ Route::name('api.')->group(function () {
         });
     });
 });
+require __DIR__.'/comments-api.php';

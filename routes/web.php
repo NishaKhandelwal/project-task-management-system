@@ -77,3 +77,4 @@ Route::middleware(['auth', 'oauth.session'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+require __DIR__.'/comments-web.php';

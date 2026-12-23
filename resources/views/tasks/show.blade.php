@@ -29,10 +29,11 @@
 
     {{-- Actions --}}
     <div class="actions task-detail-actions">
-
         <a href="{{ route('tasks.edit', $task->id) }}" class="btn">
             Edit Task
         </a>
+        
+    
 
         @if($task->project)
             <a href="{{ route('projects.show', $task->project->id) }}"
@@ -105,7 +106,7 @@
         </div>
 
     </div>
-
+@include('comments._section', ['url' => route('tasks.comments.index', $task->id)])
 </div>
 
 @endsection

@@ -2,17 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasComments;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Task extends Model
 {
+    use HasComments;
+
     protected $fillable = [
         'title',
         'description',
         'status',
         'due_date',
         'project_id',
+        'assignee_id',
     ];
 
     protected function casts(): array
@@ -26,6 +30,7 @@ class Task extends Model
     {
         return $this->belongsTo(Project::class);
     }
+
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assignee_id');
