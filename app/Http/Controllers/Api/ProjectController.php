@@ -35,7 +35,7 @@ class ProjectController extends Controller
         }
 
         $projects = $query->latest()
-            ->paginate(10)
+            ->paginate(min($request->integer('per_page', 10), 100))
             ->withQueryString();
 
         return response()->json([
@@ -81,16 +81,18 @@ class ProjectController extends Controller
     // Get a specific project with its tasks
     public function show(Request $request, string $id)
     {
-        $project = Project::with('tasks')
-            ->withCount('tasks')
-            ->findOrFail($id);
-
+        $project = Project::findOrFail($id);
         $this->authorize('view', $project);
-        $project = Project::with('tasks.assignee:id,name')
-            ->findOrFail($id);
-        return response()->json([
-            'project' => $project,
-        ], 200);
+
+        $user = $request->user();
+        $manages = $user->role === 'admin' || $user->id === $project->user_id;
+        // Assignees receive only their own tasks.
+        $own = fn ($q) => $manages ? $q : $q->where('assignee_id', $user->id);
+
+        $project->load(['user:id,name', 'tasks' => $own, 'tasks.assignee:id,name'])
+            ->loadCount(['tasks' => $own]);
+
+        return response()->json(['project' => $project], 200);
     }
 
     // Update a project

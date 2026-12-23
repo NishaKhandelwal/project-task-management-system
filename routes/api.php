@@ -117,6 +117,11 @@ Route::name('api.')->group(function () {
                 ->name('tasks.show');
         });
 
+        // Names only, so owners can assign tasks.
+        Route::get('/assignable-users', fn () => response()->json([
+            'assignable_users' => \App\Models\User::orderBy('name')->get(['id', 'name']),
+        ]))->middleware(CheckToken::using('tasks:write'))->name('users.assignable');
+
         // Task write operations
         Route::middleware(CheckToken::using('tasks:write'))->group(function () {
 

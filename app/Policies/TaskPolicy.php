@@ -35,16 +35,23 @@ class TaskPolicy
             : Response::denyAsNotFound();
     }
 
+    public function updateStatus(User $user, Task $task): Response
+    {
+        return ($user->role === 'admin' || $user->id === $task->project->user_id || $user->id === $task->assignee_id)
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
     public function update(User $user, Task $task): Response
     {
-        return $user->id === $task->project->user_id
+        return $user->role === 'admin' || $user->id === $task->project->user_id
             ? Response::allow()
             : Response::denyAsNotFound();
     }
 
     public function delete(User $user, Task $task): Response
     {
-        return $user->id === $task->project->user_id
+        return $user->role === 'admin' || $user->id === $task->project->user_id
             ? Response::allow()
             : Response::denyAsNotFound();
     }

@@ -12,7 +12,6 @@
     <form
         action="{{ route('projects.store') }}"
         method="POST"
-        data-ajax-form
     >
         @csrf
 

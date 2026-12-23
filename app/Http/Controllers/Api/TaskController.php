@@ -29,8 +29,13 @@ class TaskController extends Controller
             'project_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('projects', 'id')
-                    ->where('user_id', $request->user()->id),
+                Rule::exists('projects', 'id')->where(function ($q) use ($request) {
+                    $me = $request->user();
+                    if ($me->role !== 'admin') {
+                        $q->where(fn ($w) => $w->where('user_id', $me->id)
+                            ->orWhereIn('id', Task::where('assignee_id', $me->id)->select('project_id')));
+                    }
+                }),
             ],
         ]);
 
@@ -102,14 +107,7 @@ class TaskController extends Controller
             ],
         ];
 
-        // Only admins can choose a task assignee.
-        if ($user->role === 'admin') {
-            $rules['assignee_id'] = [
-                'nullable',
-                'integer',
-                Rule::exists('users', 'id'),
-            ];
-        }
+        $rules['assignee_id'] = ['nullable', 'integer', Rule::exists('users', 'id')];
 
         $validated = $request->validate($rules);
 
@@ -119,10 +117,7 @@ class TaskController extends Controller
         // The TaskPolicy decides whether this user can create a task here.
         $this->authorize('create', [Task::class, $project]);
 
-        // Default the assignee to the logged-in user if none was selected.
-        $validated['assignee_id'] = $validated['assignee_id'] ?? $user->id;
-
-        unset($validated['project_id']);
+                unset($validated['project_id']);
 
         $task = $project->tasks()->create($validated);
 
@@ -149,9 +144,22 @@ class TaskController extends Controller
     {
         $task = Task::with('project')->findOrFail($id);
 
-        $this->authorize('update', $task);
-
         $user = $request->user();
+
+        // Assignees may change the status and nothing else.
+        if ($user->cannot('update', $task)) {
+            $this->authorize('updateStatus', $task);
+            abort_if($request->except('status') !== [], 403, 'You can only change the task status.');
+
+            $task->update($request->validate([
+                'status' => ['required', Rule::in(['Pending', 'In Progress', 'Completed'])],
+            ]));
+
+            return response()->json([
+                'message' => 'Task updated successfully.',
+                'task' => $task->load(['project', 'assignee']),
+            ], 200);
+        }
 
         $rules = [
             'title' => ['sometimes', 'required', 'string', 'max:255'],
@@ -166,28 +174,17 @@ class TaskController extends Controller
                 'sometimes',
                 'required',
                 'integer',
-                Rule::exists('projects', 'id')
-                    ->where('user_id', $user->id),
+                $user->role === 'admin'
+                    ? Rule::exists('projects', 'id')
+                    : Rule::exists('projects', 'id')->where('user_id', $user->id),
             ],
+            'assignee_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')],
         ];
 
-        // Only admins can change the assignee.
-        if ($user->role === 'admin') {
-            $rules['assignee_id'] = [
-                'sometimes',
-                'nullable',
-                'integer',
-                Rule::exists('users', 'id'),
-            ];
-        } elseif ($request->exists('assignee_id')) {
-            abort(403, 'You are not allowed to change the task assignee.');
-        }
-
-        $validated = $request->validate($rules);
+                $validated = $request->validate($rules);
 
         if (isset($validated['project_id'])) {
-            $project = $user->projects()
-                ->findOrFail($validated['project_id']);
+            $project = Project::findOrFail($validated['project_id']);
 
             $task->project()->associate($project);
 

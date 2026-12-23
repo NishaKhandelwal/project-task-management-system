@@ -48,6 +48,7 @@
                     View
                 </a>
 
+                @if(auth()->user()->role === 'admin' || auth()->id() === ($task->project->user_id ?? null))
                 <button
                     type="button"
                     class="btn"
@@ -76,6 +77,7 @@
                         Delete
                     </button>
                 </form>
+                @endif
 
             </div>
 

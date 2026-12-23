@@ -9,7 +9,6 @@
     <form
         action="{{ route('tasks.store') }}"
         method="POST"
-        data-ajax-form
     >
         @csrf
 
@@ -109,6 +108,16 @@
             @enderror
 
             <small class="error-text" data-error-for="due_date"></small>
+        </div>
+
+        <div class="form-group">
+            <label for="assignee_id">Assign To</label>
+            <select name="assignee_id" id="assignee_id">
+                <option value="">Unassigned</option>
+                @foreach($users as $user)
+                    <option value="{{ $user->id }}" @selected(old('assignee_id', $task->assignee_id ?? null) == $user->id)>{{ $user->name }}</option>
+                @endforeach
+            </select>
         </div>
 
         <x-button type="submit">Save Task</x-button>
