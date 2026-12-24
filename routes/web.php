@@ -5,7 +5,7 @@ use App\Http\Controllers\ProjectCommentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProjectController;
-use App\Http\Controllers\taskController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\OAuthController;
 use App\Http\Controllers\AdminController;
@@ -54,7 +54,7 @@ Route::middleware(['auth', 'oauth.session'])->group(function () {
 
     Route::resource('projects', ProjectController::class);
 
-    Route::resource('tasks', taskController::class);
+    Route::resource('tasks', TaskController::class);
 
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');

@@ -111,11 +111,11 @@
         <div class="task-metadata">
 
             <span>
-                Created {{ \Carbon\Carbon::parse($task->created_at)->format('d M Y') }}
+                Created {{ \Carbon\Carbon::parse($task->created_at)->timezone(config('app.display_timezone'))->format('d M Y') }}
             </span>
 
             <span>
-                Last updated {{ \Carbon\Carbon::parse($task->updated_at)->format('d M Y') }}
+                Last updated {{ \Carbon\Carbon::parse($task->updated_at)->timezone(config('app.display_timezone'))->format('d M Y') }}
             </span>
 
         </div>

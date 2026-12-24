@@ -46,6 +46,17 @@ class AccessRulesTest extends TestCase
         $this->patchJson("/api/admin/users/{$admin->id}/role", ['role' => 'user'])->assertForbidden();
     }
 
+    public function test_account_with_projects_cannot_be_deleted(): void
+    {
+        $owner = User::factory()->create();
+        $owner->projects()->create(['name' => 'P']);
+
+        Passport::actingAs($owner, ['*']);
+
+        $this->deleteJson('/api/profile', ['current_password' => 'password'])->assertUnprocessable();
+        $this->assertDatabaseHas('users', ['id' => $owner->id]);
+    }
+
     public function test_admin_can_reassign_a_task(): void
     {
         $user = User::factory()->create();

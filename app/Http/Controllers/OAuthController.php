@@ -172,17 +172,13 @@ class OAuthController extends Controller
         if (
             isset($tokens['created_at'], $tokens['expires_in'])
         ) {
-            $expiresAt = date(
-                'd M Y, h:i A',
-                $tokens['created_at'] + $tokens['expires_in']
-            );
+            $expiresAt = \Carbon\Carbon::createFromTimestamp($tokens['created_at'] + $tokens['expires_in'], config('app.display_timezone'))
+                ->format('d M Y, h:i A');
         }
 
         return view('oauth.success', [
-            'authorizedAt' => date(
-                'd M Y, h:i A',
-                $tokens['created_at']
-            ),
+            'authorizedAt' => \Carbon\Carbon::createFromTimestamp($tokens['created_at'], config('app.display_timezone'))
+                ->format('d M Y, h:i A'),
             'expiresAt' => $expiresAt,
             'scopes' => [
                 'View and update your account information',

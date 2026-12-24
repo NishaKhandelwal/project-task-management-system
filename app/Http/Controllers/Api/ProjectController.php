@@ -129,7 +129,7 @@ class ProjectController extends Controller
 
         if ($project->tasks()->exists()) {
             return response()->json([
-                'message' => 'This project has tasks and cannot be deleted. Please reassign or complete its tasks first.',
+                'message' => 'This project has tasks and cannot be deleted. Delete its tasks or move them to another project first.',
             ], 422);
         }
 
