@@ -19,6 +19,14 @@ class User extends Authenticatable implements OAuthenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    public function revokeOAuthTokens(): void
+    {
+        foreach ($this->tokens as $token) {
+            $token->refreshToken?->revoke();
+            $token->revoke();
+        }
+    }
+
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);

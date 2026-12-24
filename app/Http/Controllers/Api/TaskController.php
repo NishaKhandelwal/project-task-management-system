@@ -77,6 +77,11 @@ class TaskController extends Controller
 
         return response()->json([
             'tasks' => $tasks,
+            'filter_projects' => Project::query()
+                ->when($user->role !== 'admin', fn ($q) => $q->where(fn ($w) => $w->where('user_id', $user->id)
+                    ->orWhereHas('tasks', fn ($t) => $t->where('assignee_id', $user->id))))
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ], 200);
     }
     // Create a task.

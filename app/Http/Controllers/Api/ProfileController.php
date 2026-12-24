@@ -65,10 +65,7 @@ class ProfileController extends Controller
         ]);
 
         // Revoke all existing access and refresh tokens.
-        foreach ($user->tokens as $token) {
-            $token->refreshToken?->revoke();
-            $token->revoke();
-        }
+        $user->revokeOAuthTokens();
 
         return response()->json([
             'message' => 'Password updated successfully.',
@@ -84,6 +81,8 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $blocked = match (true) {
+            \App\Models\Task::where('assignee_id', $user->id)->where('status', '!=', 'Completed')->exists()
+                => 'You still have unfinished tasks. Complete them or ask the project owner to reassign them first.',
             $user->projects()->exists() => 'You still own projects. Delete them or ask an admin to change their owner first.',
             $user->role === 'admin' && User::where('role', 'admin')->count() <= 1 => 'The last administrator cannot be deleted.',
             default => null,
@@ -94,10 +93,7 @@ class ProfileController extends Controller
         }
 
         // Revoke all access and refresh tokens before deletion.
-        foreach ($user->tokens as $token) {
-            $token->refreshToken?->revoke();
-            $token->revoke();
-        }
+        $user->revokeOAuthTokens();
 
         $user->delete();
 

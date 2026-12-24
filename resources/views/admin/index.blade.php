@@ -163,7 +163,7 @@
 
                         <div class="recent-card">
 
-                            <h3>{{ $project->name }}</h3>
+                            <h3><a href="{{ route('projects.show', $project->id) }}">{{ $project->name }}</a></h3>
 
                             <p>
                                 {{ $project->description ?: 'No description provided.' }}

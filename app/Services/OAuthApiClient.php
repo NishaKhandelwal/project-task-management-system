@@ -88,6 +88,14 @@ class OAuthApiClient
     /**
      * Refresh the access token using the stored refresh token.
      */
+    // Passport stores the access token under the JWT's "jti" claim.
+    private function tokenId(string $jwt): ?string
+    {
+        $payload = explode('.', $jwt)[1] ?? '';
+
+        return json_decode(base64_decode(strtr($payload, '-_', '+/')), true)['jti'] ?? null;
+    }
+
     private function refreshAccessToken(Request $request): void
     {
         $tokens = $request->session()->get('oauth_tokens');
@@ -147,6 +155,7 @@ class OAuthApiClient
             $newTokens,
             [
                 'created_at' => now()->timestamp,
+                'token_id' => $this->tokenId($newTokens['access_token']) ?? ($tokens['token_id'] ?? null),
             ]
         );
 

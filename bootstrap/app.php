@@ -20,6 +20,14 @@ return Application::configure(basePath: dirname(__DIR__))
     })
 
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (\Illuminate\Http\Client\ConnectionException $e, Request $request) {
+            $message = 'The service is not responding. Please try again shortly.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 503)
+                : response($message, 503);
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

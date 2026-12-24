@@ -74,7 +74,10 @@ class TaskController extends Controller
 
         $users = $this->assignableUsers($request, $apiClient);
 
+        $filterProjects = collect($response->object()->filter_projects ?? $projects);
+
         return view('tasks.index', compact(
+            'filterProjects',
             'tasks',
             'projects',
             'users'

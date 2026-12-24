@@ -57,6 +57,17 @@ class AccessRulesTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $owner->id]);
     }
 
+    public function test_account_with_unfinished_tasks_cannot_be_deleted(): void
+    {
+        $assignee = User::factory()->create();
+        User::factory()->create()->projects()->create(['name' => 'P'])
+            ->tasks()->create(['title' => 'T', 'status' => 'Pending', 'assignee_id' => $assignee->id]);
+
+        Passport::actingAs($assignee, ['*']);
+
+        $this->deleteJson('/api/profile', ['current_password' => 'password'])->assertUnprocessable();
+    }
+
     public function test_admin_can_reassign_a_task(): void
     {
         $user = User::factory()->create();
