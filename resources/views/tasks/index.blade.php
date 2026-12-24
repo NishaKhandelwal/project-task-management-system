@@ -57,7 +57,7 @@
         <select name="project_id">
             <option value="">All Projects</option>
 
-            @foreach($projects as $project)
+            @foreach($filterProjects as $project)
                 <option
                     value="{{ $project->id }}"
                     {{ request('project_id') == $project->id ? 'selected' : '' }}

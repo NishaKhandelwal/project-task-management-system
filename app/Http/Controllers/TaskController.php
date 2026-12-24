@@ -72,34 +72,25 @@ class TaskController extends Controller
         );
         $projects = collect($projectsResponse->object()->projects->data);
 
-        // Only administrators need the user list for task assignment.
-        $users = collect();
+        $users = $this->assignableUsers($request, $apiClient);
 
-        if ($request->user()->role === 'admin') {
-            $usersResponse = $apiClient->send(
-                $request,
-                'GET',
-                'admin/users',
-                ['for_assignment' => 1]
-            );
-
-            abort_unless(
-                $usersResponse->successful(),
-                $usersResponse->status()
-            );
-
-            $users = collect(
-                $usersResponse->object()->assignable_users
-            );
-        }
+        $filterProjects = collect($response->object()->filter_projects ?? $projects);
 
         return view('tasks.index', compact(
+            'filterProjects',
             'tasks',
             'projects',
             'users'
         ));
 
         
+    }
+
+    private function assignableUsers(Request $request, OAuthApiClient $apiClient)
+    {
+        return rescue(fn () => collect(
+            $apiClient->send($request, 'GET', 'assignable-users')->object()->assignable_users ?? []
+        ), collect(), false);
     }
 
     public function create(
@@ -119,7 +110,10 @@ class TaskController extends Controller
 
         $selectedProjectId = $request->query('project_id');
 
+        $users = $this->assignableUsers($request, $apiClient);
+
         return view('tasks.create', compact(
+            'users',
             'projects',
             'selectedProjectId'
         ));
@@ -223,7 +217,12 @@ class TaskController extends Controller
 
         $projects = collect($projectsResponse->object()->projects->data);
 
-        return view('tasks.edit', compact('task', 'projects'));
+        abort_unless($request->user()->role === 'admin'
+            || $request->user()->id === ($task->project->user_id ?? null), 403);
+
+        $users = $this->assignableUsers($request, $apiClient);
+
+        return view('tasks.edit', compact('task', 'projects', 'users'));
     }
 
     public function update(

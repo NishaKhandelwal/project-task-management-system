@@ -4,11 +4,13 @@
 
 @section('content')
     @php($tasks = collect($project->tasks ?? []))
+    @php($manages = auth()->user()->role === 'admin' || auth()->id() === ($project->user_id ?? null))
 
     <div class="section-header">
         <div>
             <h1>{{ $project->name }}</h1>
             <p>{{ $project->description ?: 'No description provided.' }}</p>
+            <p><strong>Owner:</strong> {{ $project->user->name ?? 'Unknown' }}</p>
         </div>
     </div>
 
@@ -17,11 +19,15 @@
     @endif
 
     <div class="actions">
-        @if(auth()->id() === ($project->user_id ?? null))
+        @if($manages)
             <a href="{{ route('projects.edit', $project->id) }}" class="btn">Edit Project</a>
         @endif
-        <a href="{{ route('tasks.create', ['project_id' => $project->id]) }}" class="btn">+ Add Task</a>
-        <a href="{{ route('projects.index') }}" class="btn">Back to Projects</a>
+        @if($manages)
+            <a href="{{ route('tasks.create', ['project_id' => $project->id]) }}" class="btn">+ Add Task</a>
+            <a href="{{ route('projects.index') }}" class="btn">Back to Projects</a>
+        @else
+            <a href="{{ route('tasks.index') }}" class="btn">Back to Tasks</a>
+        @endif
     </div>
 
     <div class="recent-section">
@@ -38,7 +44,7 @@
     </div>
 
     <div class="recent-section">
-        <h2>Project Tasks</h2>
+        <h2>{{ $manages ? 'Project Tasks' : 'Your Tasks' }}</h2>
 
         <div class="recent-grid">
             @forelse($tasks as $task)
@@ -54,7 +60,7 @@
 
                     <div class="actions">
                         <a href="{{ route('tasks.show', $task->id) }}" class="btn">View</a>
-                        @if(auth()->id() === ($project->user_id ?? null))
+                        @if($manages)
                             <a href="{{ route('tasks.edit', $task->id) }}" class="btn">Edit</a>
                         @endif
                     </div>

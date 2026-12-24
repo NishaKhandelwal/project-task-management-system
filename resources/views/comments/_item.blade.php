@@ -7,7 +7,7 @@
         @if($item->deleted)
             <p class="comment-deleted">Comment deleted</p>
         @else
-            @php($time = \Carbon\Carbon::parse($item->created_at)->timezone('Asia/Kolkata'))
+            @php($time = \Carbon\Carbon::parse($item->created_at)->timezone(config('app.display_timezone')))
 
             <div class="comment-meta">
                 <strong>{{ $item->author }}</strong>

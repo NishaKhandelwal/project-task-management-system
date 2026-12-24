@@ -35,7 +35,7 @@ class ProjectController extends Controller
         }
 
         $projects = $query->latest()
-            ->paginate(10)
+            ->paginate(min($request->integer('per_page', 10), 100))
             ->withQueryString();
 
         return response()->json([
@@ -57,12 +57,12 @@ class ProjectController extends Controller
 
         // Only administrators can select a project owner.
         if ($isAdmin) {
-            $rules['user_id'] = ['required', 'integer', 'exists:users,id'];
+            $rules['user_id'] = ['sometimes', 'required', 'integer', 'exists:users,id'];
         }
 
         $validated = $request->validate($rules);
 
-        if ($isAdmin) {
+        if (isset($validated['user_id'])) {
             $owner = \App\Models\User::findOrFail($validated['user_id']);
         } else {
             $owner = $request->user();
@@ -81,16 +81,18 @@ class ProjectController extends Controller
     // Get a specific project with its tasks
     public function show(Request $request, string $id)
     {
-        $project = Project::with('tasks')
-            ->withCount('tasks')
-            ->findOrFail($id);
-
+        $project = Project::findOrFail($id);
         $this->authorize('view', $project);
-        $project = Project::with('tasks.assignee:id,name')
-            ->findOrFail($id);
-        return response()->json([
-            'project' => $project,
-        ], 200);
+
+        $user = $request->user();
+        $manages = $project?->isManagedBy($user);
+        // Assignees receive only their own tasks.
+        $own = fn ($q) => $manages ? $q : $q->where('assignee_id', $user->id);
+
+        $project->load(['user:id,name', 'tasks' => $own, 'tasks.assignee:id,name'])
+            ->loadCount(['tasks' => $own]);
+
+        return response()->json(['project' => $project], 200);
     }
 
     // Update a project
@@ -104,6 +106,11 @@ class ProjectController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
         ]);
+
+        if ($request->user()->role === 'admin') {
+            $owner = $request->validate(['user_id' => ['sometimes', 'required', 'integer', 'exists:users,id']]);
+            $project->user_id = $owner['user_id'] ?? $project->user_id;
+        }
 
         $project->update($validated);
 
@@ -122,7 +129,7 @@ class ProjectController extends Controller
 
         if ($project->tasks()->exists()) {
             return response()->json([
-                'message' => 'This project has tasks and cannot be deleted. Please reassign or complete its tasks first.',
+                'message' => 'This project has tasks and cannot be deleted. Delete its tasks or move them to another project first.',
             ], 422);
         }
 

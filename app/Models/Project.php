@@ -16,6 +16,11 @@ class Project extends Model
         'description',
     ];
 
+    public function isManagedBy(User $user): bool
+    {
+        return $user->role === 'admin' || $user->id === $this->user_id;
+    }
+
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);

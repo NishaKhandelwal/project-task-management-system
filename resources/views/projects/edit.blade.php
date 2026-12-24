@@ -13,7 +13,6 @@
     <form
         action="{{ route('projects.update', $project->id) }}"
         method="POST"
-        data-ajax-form
     >
         @csrf
         @method('PUT')

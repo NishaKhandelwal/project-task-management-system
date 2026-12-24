@@ -110,51 +110,6 @@ class AdminController extends Controller
     }
 
 
-    public function updateRole(Request $request, User $user): JsonResponse
-    {
-        $validated = $request->validate([
-            'role' => ['required', 'string', Rule::in(['user', 'admin'])],
-        ]);
-
-        // Prevent an administrator from changing their own role.
-        if ($request->user()->id === $user->id) {
-            return response()->json([
-                'message' => 'You cannot change your own role.',
-            ], 403);
-        }
-
-        $updated = DB::transaction(function () use ($user, $validated) {
-            // Lock the target user while checking and updating their role.
-            $targetUser = User::whereKey($user->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            // Do not allow the last administrator to be demoted.
-            if (
-                $targetUser->role === 'admin' &&
-                $validated['role'] === 'user' &&
-                User::where('role', 'admin')->count() <= 1
-            ) {
-                return false;
-            }
-
-            $targetUser->update([
-                'role' => $validated['role'],
-            ]);
-
-            return true;
-        });
-
-        if (! $updated) {
-            return response()->json([
-                'message' => 'The last administrator cannot be demoted.',
-            ], 422);
-        }
-
-        return response()->json([
-            'message' => 'User role updated successfully.',
-        ]);
-    }
     public function storeProject(
         StoreProjectRequest $request,
         OAuthApiClient $apiClient

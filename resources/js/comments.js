@@ -5,6 +5,9 @@ function errorMessage(xhr) {
     if (xhr.status === 422) {
         return xhr.responseJSON?.errors?.body?.[0] || 'Please check your comment.';
     }
+    if (xhr.status === 403) {
+        return 'You do not have permission to do this.';
+    }
     if (xhr.status === 401 || xhr.status === 419) {
         return 'Your session has expired. Please reload and sign in again.';
     }

@@ -27,13 +27,13 @@
         </div>
     @endif
 
+    @php($manages = auth()->user()->role === 'admin' || auth()->id() === ($task->project->user_id ?? null))
+
     {{-- Actions --}}
     <div class="actions task-detail-actions">
-        <a href="{{ route('tasks.edit', $task->id) }}" class="btn">
-            Edit Task
-        </a>
-        
-    
+        @if($manages)
+            <a href="{{ route('tasks.edit', $task->id) }}" class="btn">Edit Task</a>
+        @endif
 
         @if($task->project)
             <a href="{{ route('projects.show', $task->project->id) }}"
@@ -92,15 +92,30 @@
 
         </div>
 
+        <p><strong>Assigned To:</strong> {{ $task->assignee->name ?? 'Unassigned' }}</p>
+
+        @if(! $manages && auth()->id() === ($task->assignee_id ?? null))
+            <form action="{{ route('tasks.update', $task->id) }}" method="POST" class="actions">
+                @csrf
+                @method('PUT')
+                <select name="status" aria-label="Status" style="width: auto; margin: 0;">
+                    @foreach(['Pending', 'In Progress', 'Completed'] as $status)
+                        <option @selected($task->status === $status)>{{ $status }}</option>
+                    @endforeach
+                </select>
+                <button type="submit">Update Status</button>
+            </form>
+        @endif
+
         {{-- Timestamps --}}
         <div class="task-metadata">
 
             <span>
-                Created {{ \Carbon\Carbon::parse($task->created_at)->format('d M Y') }}
+                Created {{ \Carbon\Carbon::parse($task->created_at)->timezone(config('app.display_timezone'))->format('d M Y') }}
             </span>
 
             <span>
-                Last updated {{ \Carbon\Carbon::parse($task->updated_at)->format('d M Y') }}
+                Last updated {{ \Carbon\Carbon::parse($task->updated_at)->timezone(config('app.display_timezone'))->format('d M Y') }}
             </span>
 
         </div>

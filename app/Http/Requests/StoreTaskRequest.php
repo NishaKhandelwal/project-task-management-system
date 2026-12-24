@@ -14,6 +14,11 @@ class StoreTaskRequest extends FormRequest
 
     public function rules(): array
     {
+        // A status-only update (assignee); the API enforces who may do it.
+        if (($this->isMethod('PUT') || $this->isMethod('PATCH')) && ! $this->has('title')) {
+            return ['status' => ['required', Rule::in(['Pending', 'In Progress', 'Completed'])]];
+        }
+
         $projectRule = Rule::exists('projects', 'id');
 
         // Regular users can only select their own projects.
@@ -37,13 +42,7 @@ class StoreTaskRequest extends FormRequest
             ],
         ];
 
-        if ($this->user()->role === 'admin') {
-            $rules['assignee_id'] = [
-                'required',
-                'integer',
-                Rule::exists('users', 'id'),
-            ];
-        }
+        $rules['assignee_id'] = ['nullable', 'integer', Rule::exists('users', 'id')];
 
         return $rules;
     }

@@ -210,7 +210,17 @@ $(document).on('submit', '[data-ajax-form]', function (event) {
                 return;
             }
 
-            if (xhr.status === 401 || xhr.status === 403) {
+            if (xhr.status === 403) {
+                form.prepend(
+                    $('<p>')
+                        .addClass('error ajax-form-error')
+                        .text('You do not have permission to do this.')
+                );
+
+                return;
+            }
+
+            if (xhr.status === 401 || xhr.status === 419) {
                 form.prepend(
                     $('<p>')
                         .addClass('error ajax-form-error')
@@ -327,6 +337,7 @@ $(document).on('click', '[data-edit-project]', function () {
 
     $('#modal-project-name').val(button.attr('data-name'));
     $('#modal-project-description').val(button.attr('data-description'));
+    $('#modal-project-owner').val(button.attr('data-owner-id'));
 
     form.find('[data-error-for]').text('');
     form.find('.ajax-form-error').remove();

@@ -34,8 +34,6 @@ class AppServiceProvider extends ServiceProvider
             'projects:write' => 'Create, update and delete your projects.',
             'tasks:read' => 'View your tasks.',
             'tasks:write' => 'Create, update and delete your tasks.',
-            'users:read' => 'View all registered users.',
-            'users:write' => 'Manage user roles.',
         ]);
 
         Passport::tokensExpireIn(CarbonInterval::minutes(5));

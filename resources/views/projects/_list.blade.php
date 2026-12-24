@@ -29,6 +29,7 @@
                     View
                 </a>
 
+                @if(auth()->user()->role === 'admin' || auth()->id() === ($project->user_id ?? null))
                 <button
                     type="button"
                     class="btn"
@@ -36,9 +37,13 @@
                     data-update-url="{{ route('projects.update', $project->id) }}"
                     data-name="{{ $project->name }}"
                     data-description="{{ $project->description }}"
+                    data-owner-id="{{ $project->user_id ?? '' }}"
                 >
                     Edit
                 </button>
+                @endif
+
+                @if(auth()->id() === ($project->user_id ?? null))
 
                 <form
                     action="{{ route('projects.destroy', $project->id) }}"
@@ -53,6 +58,7 @@
                         Delete
                     </button>
                 </form>
+                @endif
 
             </div>
 

@@ -91,7 +91,7 @@
 
             <small class="error-text" data-error-for="due_date"></small>
         </div>
-        @if(auth()->user()->role === 'admin')
+        
             <div class="form-group">
                 <label for="modal-task-assignee">Assign To</label>
 
@@ -110,8 +110,7 @@
 
                 <small class="error-text" data-error-for="assignee_id"></small>
             </div>
-        @endif
-
+        
         <div class="actions">
             <button type="submit" class="btn" id="task-modal-submit">
                 Create Task

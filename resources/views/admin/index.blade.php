@@ -4,6 +4,8 @@
 
 @section('content')
 
+    @php($usersTab = $activeTab === 'users')
+
     <div class="admin-dashboard">
 
         {{-- Dashboard Header --}}
@@ -112,10 +114,10 @@
 
                 <button
                     type="button"
-                    class="admin-tab-button active"
+                    class="admin-tab-button {{ $usersTab ? '' : 'active' }}"
                     data-admin-tab="projects"
                     role="tab"
-                    aria-selected="true"
+                    aria-selected="{{ $usersTab ? 'false' : 'true' }}"
                     aria-controls="admin-projects"
                     id="tab-projects"
                 >
@@ -125,13 +127,13 @@
 
                 <button
                     type="button"
-                    class="admin-tab-button"
+                    class="admin-tab-button {{ $usersTab ? 'active' : '' }}"
                     data-admin-tab="users"
                     role="tab"
-                    aria-selected="false"
+                    aria-selected="{{ $usersTab ? 'true' : 'false' }}"
                     aria-controls="admin-users"
                     id="tab-users"
-                    tabindex="-1"
+                    tabindex="{{ $usersTab ? '0' : '-1' }}"
                 >
                     User Management
                     <span class="admin-tab-count">{{ $users->total ?? count($users->data) }}</span>
@@ -144,6 +146,7 @@
                 class="admin-tab-panel"
                 id="admin-projects"
                 data-admin-panel="projects"
+                @if($usersTab) hidden @endif
                 role="tabpanel"
                 aria-labelledby="tab-projects"
             >
@@ -160,7 +163,7 @@
 
                         <div class="recent-card">
 
-                            <h3>{{ $project->name }}</h3>
+                            <h3><a href="{{ route('projects.show', $project->id) }}">{{ $project->name }}</a></h3>
 
                             <p>
                                 {{ $project->description ?: 'No description provided.' }}
@@ -240,7 +243,7 @@
                 data-admin-panel="users"
                 role="tabpanel"
                 aria-labelledby="tab-users"
-                hidden
+                @if(! $usersTab) hidden @endif
             >
 
                 <div class="admin-panel-heading">
@@ -270,7 +273,7 @@
 
                             <p>
                                 <strong>Registered On:</strong>
-                                {{ \Carbon\Carbon::parse($user->created_at)->format('d M Y') }}
+                                {{ \Carbon\Carbon::parse($user->created_at)->timezone(config('app.display_timezone'))->format('d M Y') }}
                             </p>
 
                             @if (auth()->id() === $user->id)

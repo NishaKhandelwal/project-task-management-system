@@ -15,15 +15,19 @@ class ProjectPolicy
 
     public function view(User $user, Project $project): Response
     {
-        return ($user->role === 'admin' || $user->id === $project->user_id)
-            ? Response::allow()
-            : Response::denyAsNotFound();
+        return $this->participates($user, $project);
     }
 
-    // Kept separate from "view" so widening access later does not open discussions.
     public function discuss(User $user, Project $project): Response
     {
-        return ($user->role === 'admin' || $user->id === $project->user_id)
+        return $this->participates($user, $project);
+    }
+
+    // Admin, owner, or anyone with a task currently assigned in the project.
+    private function participates(User $user, Project $project): Response
+    {
+        return ($project?->isManagedBy($user)
+                || $project->tasks()->where('assignee_id', $user->id)->exists())
             ? Response::allow()
             : Response::denyAsNotFound();
     }
@@ -35,7 +39,7 @@ class ProjectPolicy
 
     public function update(User $user, Project $project): Response
     {
-        return $user->id === $project->user_id
+        return $project->isManagedBy($user)
             ? Response::allow()
             : Response::denyAsNotFound();
     }

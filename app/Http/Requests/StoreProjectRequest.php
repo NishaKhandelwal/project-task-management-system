@@ -21,6 +21,7 @@ class StoreProjectRequest extends FormRequest
         // Administrators must select a project owner.
         if ($this->user()?->role === 'admin') {
             $rules['user_id'] = [
+                'sometimes',
                 'required',
                 'integer',
                 'exists:users,id',

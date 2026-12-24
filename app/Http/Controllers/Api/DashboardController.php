@@ -22,8 +22,9 @@ class DashboardController extends Controller
             // Normal users see statistics for their own projects.
             $projects = $user->projects();
 
-            $tasks = Task::whereHas('project', function ($query) use ($user) {
-                $query->where('user_id', $user->id);
+            $tasks = Task::where(function ($query) use ($user) {
+                $query->whereHas('project', fn ($q) => $q->where('user_id', $user->id))
+                    ->orWhere('assignee_id', $user->id);
             });
         }
 

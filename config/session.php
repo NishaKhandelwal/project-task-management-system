@@ -20,6 +20,10 @@ return [
 
     'driver' => env('SESSION_DRIVER', 'database'),
 
+    'block' => true,
+    'block_lock_seconds' => 30,
+    'block_wait_seconds' => 30,
+
     /*
     |--------------------------------------------------------------------------
     | Session Lifetime
