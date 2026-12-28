@@ -427,6 +427,37 @@ select:focus {
     font-size: 13px;
 }
 
+.recent-card.task-new {
+    position: relative;
+    border-color: #f87171;
+    background: #fef2f2;
+}
+
+.recent-card.task-new::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #dc2626;
+}
+
+.toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 100;
+    max-width: 320px;
+    padding: 14px 18px;
+    border-radius: 8px;
+    background: #172b4d;
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    text-decoration: none;
+}
+
 .text-muted {
     color: #888;
 }

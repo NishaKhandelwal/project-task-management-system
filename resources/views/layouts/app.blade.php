@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if(auth()->check() && ! View::hasSection('oauth-page'))
+        <meta name="new-tasks" content="{{ route('tasks.assignments') }}" data-user="{{ auth()->id() }}">
+    @endif
     <title>@hasSection('title')@yield('title') | @endif{{ config('app.name') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
