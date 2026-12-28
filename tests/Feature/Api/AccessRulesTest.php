@@ -68,6 +68,20 @@ class AccessRulesTest extends TestCase
         $this->deleteJson('/api/profile', ['current_password' => 'password'])->assertUnprocessable();
     }
 
+    public function test_a_new_assignment_is_reported_once(): void
+    {
+        $assignee = User::factory()->create();
+        $task = User::factory()->create()->projects()->create(['name' => 'P'])
+            ->tasks()->create(['title' => 'T', 'status' => 'Pending']);
+
+        Passport::actingAs(User::factory()->create(['role' => 'admin']), ['*']);
+        $this->patchJson("/api/tasks/{$task->id}", ['assignee_id' => $assignee->id])->assertOk();
+
+        Passport::actingAs($assignee, ['*']);
+        $this->postJson('/api/tasks/new-assignments')->assertJsonPath('tasks.0.id', $task->id);
+        $this->postJson('/api/tasks/new-assignments')->assertJsonCount(0, 'tasks');
+    }
+
     public function test_admin_can_reassign_a_task(): void
     {
         $user = User::factory()->create();

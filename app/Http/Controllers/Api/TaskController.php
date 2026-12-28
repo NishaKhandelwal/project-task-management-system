@@ -85,6 +85,19 @@ class TaskController extends Controller
         ], 200);
     }
     // Create a task.
+    // Return assignments the user has not been told about, and mark them as seen.
+    public function newAssignments(Request $request)
+    {
+        $tasks = Task::where('assignee_id', $request->user()->id)
+            ->whereNull('assignment_seen_at')
+            ->get(['id', 'title']);
+
+        // toBase() leaves updated_at unchanged.
+        Task::whereKey($tasks->modelKeys())->toBase()->update(['assignment_seen_at' => now()]);
+
+        return response()->json(['tasks' => $tasks]);
+    }
+
     public function store(Request $request)
     {
         $user = $request->user();

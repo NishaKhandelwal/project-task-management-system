@@ -4,7 +4,7 @@
 
     @forelse($tasks as $task)
 
-        <div class="recent-card">
+        <div class="recent-card" data-task-id="{{ $task->id }}">
 
             <h3>
                 <a href="{{ route('tasks.show', $task->id) }}">

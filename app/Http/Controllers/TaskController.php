@@ -93,6 +93,15 @@ class TaskController extends Controller
         ), collect(), false);
     }
 
+    public function newAssignments(Request $request, OAuthApiClient $apiClient): JsonResponse
+    {
+        $response = $apiClient->send($request, 'POST', 'tasks/new-assignments');
+
+        abort_unless($response->successful(), $response->status());
+
+        return response()->json($response->json());
+    }
+
     public function create(
         Request $request,
         OAuthApiClient $apiClient

@@ -54,6 +54,9 @@ Route::middleware(['auth', 'oauth.session'])->group(function () {
 
     Route::resource('projects', ProjectController::class);
 
+    Route::post('/tasks/new-assignments', [TaskController::class, 'newAssignments'])
+        ->name('tasks.assignments');
+
     Route::resource('tasks', TaskController::class);
 
     Route::get('/profile', [ProfileController::class, 'edit'])

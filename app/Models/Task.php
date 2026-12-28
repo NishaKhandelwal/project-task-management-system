@@ -19,6 +19,16 @@ class Task extends Model
         'assignee_id',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (Task $task) {
+            if ($task->isDirty('assignee_id')) {
+                // No pop-up when you assign a task to yourself.
+                $task->assignment_seen_at = $task->assignee_id === auth()->id() ? now() : null;
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

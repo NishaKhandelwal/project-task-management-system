@@ -68,6 +68,8 @@ Route::name('api.')->middleware('auth:api')->group(function () {
     // Tasks and task discussions
     Route::middleware(CheckToken::using('tasks:read'))->group(function () {
         Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
+        Route::post('/tasks/new-assignments', [TaskController::class, 'newAssignments'])
+            ->name('tasks.assignments');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
         Route::get('/tasks/{task}/comments', [CommentController::class, 'index'])
             ->name('tasks.comments.index');

@@ -422,6 +422,54 @@ window.addEventListener('popstate', function () {
     }
 });
 
+// New assignment pop-up and one-minute highlight.
+const newTasks = document.querySelector('meta[name="new-tasks"]');
+
+if (newTasks) {
+    const key = `new-tasks-${newTasks.dataset.user}`;
+
+    const highlightNewTasks = () => {
+        const until = JSON.parse(sessionStorage.getItem(key) || '{}');
+
+        $('[data-task-id]').each(function () {
+            const left = (until[this.dataset.taskId] || 0) - Date.now();
+
+            if (left > 0) {
+                const card = $(this).addClass('task-new');
+                setTimeout(() => card.removeClass('task-new'), left);
+            }
+        });
+    };
+
+    const checkNewTasks = () => $.post(newTasks.content).done(({ tasks }) => {
+        const until = JSON.parse(sessionStorage.getItem(key) || '{}');
+
+        tasks.forEach((task) => {
+            until[task.id] = Date.now() + 20000;
+        });
+        sessionStorage.setItem(key, JSON.stringify(until));
+
+        if (tasks.length) {
+            const text = tasks.length === 1
+                ? `New task assigned: ${tasks[0].title}`
+                : `${tasks.length} new tasks assigned to you`;
+            const link = tasks.length === 1 ? `/tasks/${tasks[0].id}` : '/tasks';
+            const toast = $('<a class="toast" role="status">').attr('href', link).text(text);
+
+            $('body').append(toast);
+            setTimeout(() => toast.remove(), 8000);
+        }
+
+        highlightNewTasks();
+    });
+
+    $(checkNewTasks);
+    // Re-apply after the list is reloaded by AJAX.
+    $(document).ajaxComplete((event, xhr, settings) => {
+        if (settings.type === 'GET') setTimeout(highlightNewTasks);
+    });
+}
+
 // Admin dashboard tabs
 $(function () {
     $('[data-admin-tabs]').each(function () {
