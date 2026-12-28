@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -18,7 +19,8 @@ class OAuthApiClient
         string $method,
         string $endpoint,
         array $query = [],
-        array $data = []
+        array $data = [],
+        ?UploadedFile $file = null
     ): Response {
         $tokens = $request->session()->get('oauth_tokens');
 
@@ -34,7 +36,8 @@ class OAuthApiClient
             $method,
             $endpoint,
             $query,
-            $data
+            $data,
+            $file
         );
 
         // Do not refresh for permission errors or other responses.
@@ -47,13 +50,20 @@ class OAuthApiClient
 
         $updatedTokens = $request->session()->get('oauth_tokens');
 
+        if (empty($updatedTokens['access_token'])) {
+            throw new AuthenticationException(
+                'OAuth authentication is required.'
+            );
+        }
+
         // Retry the original request exactly once.
         return $this->sendWithToken(
             $updatedTokens['access_token'],
             $method,
             $endpoint,
             $query,
-            $data
+            $data,
+            $file
         );
     }
 
@@ -65,7 +75,8 @@ class OAuthApiClient
         string $method,
         string $endpoint,
         array $query = [],
-        array $data = []
+        array $data = [],
+        ?UploadedFile $file = null
     ): Response {
         $baseUrl = rtrim(config('app.url'), '/') . '/api';
 
@@ -79,23 +90,51 @@ class OAuthApiClient
             $options['json'] = $data;
         }
 
-        return Http::acceptJson()
+        $http = Http::acceptJson()
             ->withToken($accessToken)
-            ->timeout(10)
-            ->send(strtoupper($method), $url, $options);
+            ->timeout(30);
+
+        // Send multipart data when a file is provided.
+        if ($file !== null) {
+            if (! $file->isValid()) {
+                throw new HttpException(
+                    422,
+                    'The uploaded file is invalid.'
+                );
+            }
+
+            return $http
+                ->attach(
+                    'file',
+                    file_get_contents($file->getRealPath()),
+                    $file->getClientOriginalName()
+                )
+                ->post($url, $query);
+        }
+
+        return $http->send(
+            strtoupper($method),
+            $url,
+            $options
+        );
+    }
+
+    /**
+     * Extract the Passport access token ID from the JWT.
+     */
+    private function tokenId(string $jwt): ?string
+    {
+        $payload = explode('.', $jwt)[1] ?? '';
+
+        return json_decode(
+            base64_decode(strtr($payload, '-_', '+/')),
+            true
+        )['jti'] ?? null;
     }
 
     /**
      * Refresh the access token using the stored refresh token.
      */
-    // Passport stores the access token under the JWT's "jti" claim.
-    private function tokenId(string $jwt): ?string
-    {
-        $payload = explode('.', $jwt)[1] ?? '';
-
-        return json_decode(base64_decode(strtr($payload, '-_', '+/')), true)['jti'] ?? null;
-    }
-
     private function refreshAccessToken(Request $request): void
     {
         $tokens = $request->session()->get('oauth_tokens');
@@ -155,7 +194,8 @@ class OAuthApiClient
             $newTokens,
             [
                 'created_at' => now()->timestamp,
-                'token_id' => $this->tokenId($newTokens['access_token']) ?? ($tokens['token_id'] ?? null),
+                'token_id' => $this->tokenId($newTokens['access_token'])
+                    ?? ($tokens['token_id'] ?? null),
             ]
         );
 

@@ -121,6 +121,35 @@
         </div>
 
     </div>
+    <div class="card recent-section">
+        <h2>Attachments</h2>
+
+        <form action="{{ route('tasks.attachments.store', $task->id) }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
+            @error('file') <p class="error">{{ $message }}</p> @enderror
+            <button type="submit">Upload</button>
+        </form>
+
+        @forelse($task->attachments ?? [] as $file)
+            <div class="actions">
+                <a href="{{ route('tasks.attachments.show', [$task->id, $file->id]) }}">{{ $file->original_name }}</a>
+                <span class="text-muted">{{ number_format($file->size / 1024) }} KB</span>
+
+                @if($file->user_id === auth()->id())
+                    <form action="{{ route('tasks.attachments.destroy', [$task->id, $file->id]) }}" method="POST">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit">Delete</button>
+                    </form>
+                @endif
+            </div>
+        @empty
+            <p class="text-muted">No files yet.</p>
+        @endforelse
+    </div>
+    
+    {{-- Comments Section --}}
 @include('comments._section', ['url' => route('tasks.comments.index', $task->id)])
 </div>
 

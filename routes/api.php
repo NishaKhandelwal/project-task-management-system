@@ -93,4 +93,14 @@ Route::name('api.')->middleware('auth:api')->group(function () {
         Route::delete('/tasks/{task}/comments/{comment}', [CommentController::class, 'destroy'])
             ->name('tasks.comments.destroy');
     });
+    Route::name('api.')->middleware('auth:api')->group(function () {
+        $c = \App\Http\Controllers\Api\AttachmentController::class;
+
+        Route::get('/tasks/{task}/attachments/{attachment}', [$c, 'show'])
+            ->middleware(CheckToken::using('tasks:read'));
+        Route::post('/tasks/{task}/attachments', [$c, 'store'])
+            ->middleware(CheckToken::using('tasks:write'));
+        Route::delete('/tasks/{task}/attachments/{attachment}', [$c, 'destroy'])
+            ->middleware(CheckToken::using('tasks:write'));
+    });
 });
