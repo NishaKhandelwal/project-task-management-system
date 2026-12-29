@@ -142,6 +142,7 @@ class TaskController extends Controller
         return response()->json([
             'message' => 'Task created successfully.',
             'task' => $task->load(['project', 'assignee']),
+            'task_id' => $task->id,
         ], 201);
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\OAuthApiClient;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AttachmentController extends Controller
@@ -11,21 +12,29 @@ class AttachmentController extends Controller
     {
     }
 
-    public function store(Request $request, string $task)
+    public function index(Request $request, string $task): JsonResponse
     {
-        $request->validate(['file' => ['required', 'file']]);
+        return $this->list($request, $task);
+    }
+
+    public function store(Request $request, string $task): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file']], [
+            'file.required' => 'Please choose a file.',
+            'file.uploaded' => 'This file could not be uploaded. It may be too large.',
+        ]);
 
         $response = $this->api->send(
             $request, 'POST', "tasks/{$task}/attachments", [], [], $request->file('file')
         );
 
         if ($response->status() === 422) {
-            return back()->withErrors($response->json('errors') ?? []);
+            return response()->json($response->json(), 422);
         }
 
         abort_unless($response->successful(), $response->status());
 
-        return back()->with('success', 'File uploaded.');
+        return $this->list($request, $task, 'File uploaded.');
     }
 
     public function show(Request $request, string $task, string $attachment)
@@ -41,12 +50,27 @@ class AttachmentController extends Controller
         ]);
     }
 
-    public function destroy(Request $request, string $task, string $attachment)
+    public function destroy(Request $request, string $task, string $attachment): JsonResponse
     {
         $response = $this->api->send($request, 'DELETE', "tasks/{$task}/attachments/{$attachment}");
 
         abort_unless($response->successful(), $response->status());
 
-        return back()->with('success', 'File deleted.');
+        return $this->list($request, $task, 'File deleted.');
+    }
+
+    private function list(Request $request, string $task, ?string $message = null): JsonResponse
+    {
+        $response = $this->api->send($request, 'GET', "tasks/{$task}");
+
+        abort_unless($response->successful(), $response->status());
+
+        return response()->json([
+            'message' => $message,
+            'html' => view('tasks._attachments_list', [
+                'taskId' => $task,
+                'attachments' => $response->object()->task->attachments ?? [],
+            ])->render(),
+        ]);
     }
 }

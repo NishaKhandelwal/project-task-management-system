@@ -111,4 +111,5 @@ Route::middleware(['auth', 'oauth.session'])->group(function () {
     Route::post('/tasks/{task}/attachments', [$c, 'store'])->name('tasks.attachments.store');
     Route::get('/tasks/{task}/attachments/{attachment}', [$c, 'show'])->name('tasks.attachments.show');
     Route::delete('/tasks/{task}/attachments/{attachment}', [$c, 'destroy'])->name('tasks.attachments.destroy');
+    Route::get('/tasks/{task}/attachments', [$c, 'index'])->name('tasks.attachments.index');
 });

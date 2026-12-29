@@ -17,21 +17,34 @@ class AttachmentController extends Controller
     {
         $task = $this->task($task);
 
+        $types = config('attachments.extensions');
+        $maxKb = config('attachments.max_kb');
+        $allowed = strtoupper(implode(', ', $types));
+        $wrongType = "This file was not uploaded. Only {$allowed} files are allowed.";
+
         $request->validate([
             'file' => [
                 'required',
-                // Checks the type detected from the file's contents...
-                File::types(['pdf', 'jpg', 'jpeg', 'png'])->max(5 * 1024),
-                // ...and the extension in the file name.
-                'extensions:pdf,jpg,jpeg,png',
+                File::types($types)->max($maxKb),
+                'extensions:'.implode(',', $types),
             ],
+        ], [
+            'file.required' => 'Please choose a file.',
+            'file.mimes' => $wrongType,
+            'file.extensions' => $wrongType,
+            'file.max' => 'This file was not uploaded. The maximum size is '.($maxKb / 1024).' MB.',
+            'file.uploaded' => 'This file could not be uploaded. It may be too large.',
         ]);
 
         $file = $request->file('file');
         $disk = config('filesystems.attachments');
-        $path = $file->store("tasks/{$task->id}", $disk);
+        $path = "tasks/{$task->id}/".$file->hashName();
 
-        abort_unless($path, 500, 'The file could not be stored.');
+        abort_unless(
+            Storage::disk($disk)->put($path, $file->get()),
+            500,
+            'The file could not be stored.'
+        );
 
         $task->attachments()->create([
             'user_id' => $request->user()->id,

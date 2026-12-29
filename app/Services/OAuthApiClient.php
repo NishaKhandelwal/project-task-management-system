@@ -78,45 +78,35 @@ class OAuthApiClient
         array $data = [],
         ?UploadedFile $file = null
     ): Response {
-        $baseUrl = rtrim(config('app.url'), '/') . '/api';
-
-        $url = $baseUrl . '/' . ltrim($endpoint, '/');
-
-        $options = [
-            'query' => $query,
-        ];
-
-        if ($data !== []) {
-            $options['json'] = $data;
-        }
+        $url = rtrim(config('app.url'), '/').'/api/'.ltrim($endpoint, '/');
 
         $http = Http::acceptJson()
             ->withToken($accessToken)
             ->timeout(30);
 
         // Send multipart data when a file is provided.
-        if ($file !== null) {
-            if (! $file->isValid()) {
-                throw new HttpException(
-                    422,
-                    'The uploaded file is invalid.'
+        if ($file) {
+            $contents = $file->isValid() ? $file->get() : false;
+
+            if ($contents === false) {
+                throw new \RuntimeException(
+                    'The uploaded file cannot be read: '.$file->getErrorMessage()
                 );
             }
 
             return $http
-                ->attach(
-                    'file',
-                    file_get_contents($file->getRealPath()),
-                    $file->getClientOriginalName()
-                )
-                ->post($url, $query);
+                ->withQueryParameters($query)
+                ->attach('file', $contents, $file->getClientOriginalName())
+                ->post($url, $data);
         }
 
-        return $http->send(
-            strtoupper($method),
-            $url,
-            $options
-        );
+        $options = ['query' => $query];
+
+        if ($data !== []) {
+            $options['json'] = $data;
+        }
+
+        return $http->send(strtoupper($method), $url, $options);
     }
 
     /**
