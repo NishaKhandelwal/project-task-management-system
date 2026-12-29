@@ -12,7 +12,7 @@ return [
     | based disks are available to your application for file storage.
     |
     */
-
+    'attachments' => env('ATTACHMENTS_DISK', 'local'),
     'default' => env('FILESYSTEM_DISK', 'local'),
 
     /*
@@ -34,7 +34,7 @@ return [
             'driver' => 'local',
             'root' => storage_path('app/private'),
             'serve' => true,
-            'throw' => false,
+            'throw' => true,
             'report' => false,
         ],
 

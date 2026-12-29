@@ -105,3 +105,11 @@ Route::middleware(['auth', 'oauth.session'])->group(function () {
     Route::delete('/projects/{project}/comments/{comment}', [ProjectCommentController::class, 'destroy'])
         ->name('projects.comments.destroy');
 });
+Route::middleware(['auth', 'oauth.session'])->group(function () {
+    $c = \App\Http\Controllers\AttachmentController::class;
+
+    Route::post('/tasks/{task}/attachments', [$c, 'store'])->name('tasks.attachments.store');
+    Route::get('/tasks/{task}/attachments/{attachment}', [$c, 'show'])->name('tasks.attachments.show');
+    Route::delete('/tasks/{task}/attachments/{attachment}', [$c, 'destroy'])->name('tasks.attachments.destroy');
+    Route::get('/tasks/{task}/attachments', [$c, 'index'])->name('tasks.attachments.index');
+});

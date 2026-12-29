@@ -121,6 +121,15 @@
         </div>
 
     </div>
+    <div class="card recent-section" data-attachments>
+        <h2>Attachments</h2>
+
+        @include('tasks._attachment_input', ['uploadUrl' => route('tasks.attachments.store', $task->id)])
+
+        <div data-attachment-list data-url="{{ route('tasks.attachments.index', $task->id) }}"></div>
+    </div>
+    
+    {{-- Comments Section --}}
 @include('comments._section', ['url' => route('tasks.comments.index', $task->id)])
 </div>
 

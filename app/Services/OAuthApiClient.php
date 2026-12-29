@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -18,7 +19,8 @@ class OAuthApiClient
         string $method,
         string $endpoint,
         array $query = [],
-        array $data = []
+        array $data = [],
+        ?UploadedFile $file = null
     ): Response {
         $tokens = $request->session()->get('oauth_tokens');
 
@@ -34,7 +36,8 @@ class OAuthApiClient
             $method,
             $endpoint,
             $query,
-            $data
+            $data,
+            $file
         );
 
         // Do not refresh for permission errors or other responses.
@@ -47,13 +50,20 @@ class OAuthApiClient
 
         $updatedTokens = $request->session()->get('oauth_tokens');
 
+        if (empty($updatedTokens['access_token'])) {
+            throw new AuthenticationException(
+                'OAuth authentication is required.'
+            );
+        }
+
         // Retry the original request exactly once.
         return $this->sendWithToken(
             $updatedTokens['access_token'],
             $method,
             $endpoint,
             $query,
-            $data
+            $data,
+            $file
         );
     }
 
@@ -65,37 +75,56 @@ class OAuthApiClient
         string $method,
         string $endpoint,
         array $query = [],
-        array $data = []
+        array $data = [],
+        ?UploadedFile $file = null
     ): Response {
-        $baseUrl = rtrim(config('app.url'), '/') . '/api';
+        $url = rtrim(config('app.url'), '/').'/api/'.ltrim($endpoint, '/');
 
-        $url = $baseUrl . '/' . ltrim($endpoint, '/');
+        $http = Http::acceptJson()
+            ->withToken($accessToken)
+            ->timeout(30);
 
-        $options = [
-            'query' => $query,
-        ];
+        // Send multipart data when a file is provided.
+        if ($file) {
+            $contents = $file->isValid() ? $file->get() : false;
+
+            if ($contents === false) {
+                throw new \RuntimeException(
+                    'The uploaded file cannot be read: '.$file->getErrorMessage()
+                );
+            }
+
+            return $http
+                ->withQueryParameters($query)
+                ->attach('file', $contents, $file->getClientOriginalName())
+                ->post($url, $data);
+        }
+
+        $options = ['query' => $query];
 
         if ($data !== []) {
             $options['json'] = $data;
         }
 
-        return Http::acceptJson()
-            ->withToken($accessToken)
-            ->timeout(10)
-            ->send(strtoupper($method), $url, $options);
+        return $http->send(strtoupper($method), $url, $options);
+    }
+
+    /**
+     * Extract the Passport access token ID from the JWT.
+     */
+    private function tokenId(string $jwt): ?string
+    {
+        $payload = explode('.', $jwt)[1] ?? '';
+
+        return json_decode(
+            base64_decode(strtr($payload, '-_', '+/')),
+            true
+        )['jti'] ?? null;
     }
 
     /**
      * Refresh the access token using the stored refresh token.
      */
-    // Passport stores the access token under the JWT's "jti" claim.
-    private function tokenId(string $jwt): ?string
-    {
-        $payload = explode('.', $jwt)[1] ?? '';
-
-        return json_decode(base64_decode(strtr($payload, '-_', '+/')), true)['jti'] ?? null;
-    }
-
     private function refreshAccessToken(Request $request): void
     {
         $tokens = $request->session()->get('oauth_tokens');
@@ -155,7 +184,8 @@ class OAuthApiClient
             $newTokens,
             [
                 'created_at' => now()->timestamp,
-                'token_id' => $this->tokenId($newTokens['access_token']) ?? ($tokens['token_id'] ?? null),
+                'token_id' => $this->tokenId($newTokens['access_token'])
+                    ?? ($tokens['token_id'] ?? null),
             ]
         );
 

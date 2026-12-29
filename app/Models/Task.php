@@ -26,6 +26,8 @@ class Task extends Model
                 // No pop-up when you assign a task to yourself.
                 $task->assignment_seen_at = $task->assignee_id === auth()->id() ? now() : null;
             }
+            // Delete one by one so each stored file is removed too.
+            static::deleting(fn (Task $task) => $task->attachments->each->delete());
         });
     }
 
@@ -44,5 +46,9 @@ class Task extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assignee_id');
+    }
+        public function attachments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Attachment::class);
     }
 }

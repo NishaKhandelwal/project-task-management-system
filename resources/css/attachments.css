@@ -1,0 +1,8 @@
+.dropzone.attachment-drop {
+    min-height: 0; margin: 8px 0; padding: 14px;
+    border: 2px dashed #cbd5e1; border-radius: 9px; background: #f8fafc;
+}
+.dropzone.attachment-drop.dz-drag-hover { border-color: #2563eb; background: #eff6ff; }
+.attachment-drop .dz-message { margin: 8px 0; }
+.attachment-drop .dz-message .dz-button,
+.attachment-drop .dz-message .dz-button:hover { background: none; color: #475569; }

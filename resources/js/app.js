@@ -1,6 +1,7 @@
 import Alpine from 'alpinejs';
 import $ from 'jquery';
 import './comments';
+import { uploadFromModal, hasQueuedFiles } from './attachments';
 window.Alpine = Alpine;
 window.$ = window.jQuery = $;
 
@@ -123,13 +124,31 @@ $(document).on('click', '#ajax-list-container .pagination a', function (event) {
 
     loadAjaxList($(this).attr('href'));
 });
-
+function finishTaskModal(form, message) {
+    document.getElementById('task-modal').close();
+    form[0].reset();
+    form.find('input[name="_method"]').remove();
+    loadAjaxList(window.location.href).done(() => showAjaxMessage(message, 'success'));
+}
 // AJAX create and edit forms.
 $(document).on('submit', '[data-ajax-form]', function (event) {
     event.preventDefault();
 
     const form = $(this);
     const submitButtons = form.find(':submit');
+    if (form.data('uploading')) return;
+    // The task is already saved; only the file needs another try.
+    const pendingId = form.data('pendingTaskId');
+    if (pendingId) {
+        const done = (message) => finishTaskModal(form, message);
+        if (hasQueuedFiles(form)) {
+            uploadFromModal(form, pendingId, done);
+        } else {
+            form.removeData('pendingTaskId');
+            done('Task saved without a file.');
+        }
+        return;
+    }
 
     // Clear previous validation messages.
     form.find('[data-error-for]').text('');
@@ -148,6 +167,13 @@ $(document).on('submit', '[data-ajax-form]', function (event) {
         dataType: 'json',
 
         success: function (response) {
+            const fileInput = form.find('[data-attachment-input]')[0];
+
+            if (form.attr('id') === 'task-modal-form' && hasQueuedFiles(form)) {
+                const taskId = response.task_id || form.attr('action').split('/').pop();
+                uploadFromModal(form, taskId, (message) => finishTaskModal(form, message));
+                return;
+            }
             if (response.redirect_url) {
                 window.location.href = response.redirect_url;
                 return;

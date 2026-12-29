@@ -110,6 +110,11 @@
 
                 <small class="error-text" data-error-for="assignee_id"></small>
             </div>
+            <div class="form-group" data-attachments>
+                <label>Attachment (optional)</label>
+                @include('tasks._attachment_input')
+                <div data-attachment-list></div>
+            </div>
         
         <div class="actions">
             <button type="submit" class="btn" id="task-modal-submit">

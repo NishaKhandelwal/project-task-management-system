@@ -142,14 +142,14 @@ class TaskController extends Controller
         return response()->json([
             'message' => 'Task created successfully.',
             'task' => $task->load(['project', 'assignee']),
+            'task_id' => $task->id,
         ], 201);
     }
 
     // Get a specific task.
     public function show(Request $request, string $id)
     {
-        $task = Task::with(['project', 'assignee'])->findOrFail($id);
-
+        $task = Task::with(['project', 'assignee', 'attachments'])->findOrFail($id);
         $this->authorize('view', $task);
 
         return response()->json([
