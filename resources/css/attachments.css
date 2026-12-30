@@ -6,3 +6,23 @@
 .attachment-drop .dz-message { margin: 8px 0; }
 .attachment-drop .dz-message .dz-button,
 .attachment-drop .dz-message .dz-button:hover { background: none; color: #475569; }
+
+/* Upload rows */
+.upload-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 6px 0; cursor: default; }
+.upload-icon {
+    position: relative; flex: 0 0 36px; height: 36px; overflow: hidden; border-radius: 6px;
+    background: #e2e8f0; display: flex; align-items: center; justify-content: center;
+}
+.upload-icon::before { content: "FILE"; font-size: 10px; font-weight: 700; color: #475569; }
+.upload-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.upload-icon img:not([src]) { display: none; }
+.upload-info { flex: 0 1 180px; min-width: 0; display: flex; flex-direction: column; }
+.upload-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upload-bar { flex: 1; min-width: 100px; height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+.upload-bar span { display: block; width: 0; height: 100%; background: #2563eb; transition: width 0.2s; }
+.upload-status { min-width: 52px; }
+.upload-row .dz-remove { font-size: 13px; cursor: pointer; }
+.upload-saving .upload-bar span { animation: upload-pulse 1s ease-in-out infinite alternate; }
+.upload-row.dz-success .upload-bar span { background: #16a34a; }
+.upload-row.dz-error .upload-bar span { background: #dc2626; }
+@keyframes upload-pulse { to { opacity: 0.35; } }

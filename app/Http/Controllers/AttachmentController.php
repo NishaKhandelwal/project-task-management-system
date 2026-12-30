@@ -43,9 +43,17 @@ class AttachmentController extends Controller
 
         abort_unless($response->successful(), $response->status());
 
+        $type = $response->header('Content-Type');
+        $disposition = $response->header('Content-Disposition');
+
+        // Only PDF and JPG may open in the browser; everything else downloads.
+        if ($request->boolean('preview') && in_array($type, ['application/pdf', 'image/jpeg'])) {
+            $disposition = preg_replace('/^attachment/', 'inline', $disposition);
+        }
+
         return response($response->body(), 200, [
-            'Content-Type' => $response->header('Content-Type'),
-            'Content-Disposition' => $response->header('Content-Disposition'),
+            'Content-Type' => $type,
+            'Content-Disposition' => $disposition,
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
