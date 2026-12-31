@@ -1,6 +1,6 @@
 # Project & Task Management System
 
-A web-based application built with **Laravel 13, PHP, MySQL, Blade, JavaScript and jQuery** that allows authenticated users to manage projects, assign and track tasks, discuss work and monitor activity through a dashboard.
+A web-based application built with **Laravel 13, PHP, MySQL, Blade, JavaScript and jQuery** that allows authenticated users to manage projects, assign and track tasks, discuss work, share task attachments and monitor activity through a dashboard.
 
 The application uses **Laravel Passport** for OAuth 2.0 authorization and a **Backend-for-Frontend (BFF)** architecture to connect the Blade interface to a protected REST API. **jQuery and AJAX** handle dynamic interactions without a full page reload.
 
@@ -13,7 +13,13 @@ The application uses **Laravel Passport** for OAuth 2.0 authorization and a **Ba
 - **Project Management:** Create, view, update and delete projects with an owner.
 - **Task Management:** Assign tasks, set due dates and update status.
 - **Discussions:** Comments and replies on tasks and projects, with edit and delete, without page reloads.
+- **Task Attachments:** Upload, list, preview, download and delete task attachments.
+- **File Validation:** New uploads are restricted to PDF, JPG and JPEG files, with a maximum size of 5 MB per file.
+- **AWS S3 Integration:** Configurable file storage using local storage or a private AWS S3 bucket.
+- **Drag-and-Drop Uploads:** Dropzone.js supports multiple file uploads with progress indicators, status feedback and retry functionality.
+- **File Previews:** Preview PDF and JPG/JPEG attachments in a popup without making the S3 bucket public.
 - **Dashboard:** Statistics and recent activity, including tasks assigned to you.
+- **Notifications:** Task assignment notifications.
 - **Dynamic Search and Filtering:** Search, filter and paginate without reloading.
 - **AJAX Forms:** Modal forms with validation feedback.
 - **Validation:** Client-side and server-side.
@@ -27,8 +33,11 @@ The application uses **Laravel Passport** for OAuth 2.0 authorization and a **Ba
 | MySQL | Database |
 | Blade, HTML, CSS | Frontend rendering and styling |
 | JavaScript, jQuery, AJAX | Client-side interaction |
+| Dropzone.js | Drag-and-drop file uploads |
 | Laravel Passport | OAuth 2.0 and API authentication |
 | Laravel HTTP Client | Communication between the BFF and API |
+| Laravel Filesystem | Local and AWS S3 file storage |
+| AWS S3 | Private attachment storage |
 | Vite | Frontend asset management |
 | PHPUnit | Automated testing |
 
@@ -39,8 +48,9 @@ The application uses **Laravel Passport** for OAuth 2.0 authorization and a **Ba
 3. Web controllers send requests to the REST API through a dedicated API client service.
 4. The API validates the bearer token, checks the scope and applies the access policy.
 5. Web controllers return Blade pages, or JSON with rendered partials for AJAX requests.
+6. Attachment requests are handled through Laravel, which performs authorization checks before accessing files from the configured storage disk.
 
-The browser never receives Passport access or refresh tokens.
+The browser never receives Passport access or refresh tokens. AWS S3 objects are kept private and are accessed through authorized Laravel requests.
 
 ### Authentication and Token Lifecycle
 
@@ -66,11 +76,64 @@ The browser never receives Passport access or refresh tokens.
 - Comments can be edited or deleted only by their author.
 - Admins can change a project's owner and users' roles, but not their own role.
 - An account cannot be deleted while it owns projects or has unfinished tasks. The last admin cannot be deleted or demoted.
+- Attachment access follows the application's task authorization rules.
+
+## Task Attachments
+
+The application supports uploading and managing files associated with tasks.
+
+### Supported functionality
+
+- Upload individual or multiple files using Dropzone.js.
+- Drag-and-drop uploads from the task details page and task creation/editing modal.
+- Display file names, sizes, icons or image thumbnails, upload progress and status.
+- Show upload percentage and a saving status while files are being stored.
+- Retry failed uploads.
+- Preview PDF and JPG/JPEG files in a popup.
+- Download and delete existing attachments.
+- Update the attachment list dynamically without a full page reload.
+
+### File validation
+
+| Setting | Supported value |
+|---|---|
+| Allowed new uploads | PDF, JPG, JPEG |
+| Maximum file size | 5 MB per file |
+| Storage | Local disk or AWS S3 |
+| Access | Authorized Laravel requests |
+
+Previously uploaded PNG attachments remain accessible, but new PNG uploads are not accepted.
+
+### Storage configuration
+
+The application uses Laravel's filesystem configuration. The attachment storage disk can be selected through `.env`.
+
+For local storage:
+
+```env
+ATTACHMENTS_DISK=local
+```
+
+For AWS S3:
+
+```env
+ATTACHMENTS_DISK=s3
+AWS_ACCESS_KEY_ID=your-access-key
+AWS_SECRET_ACCESS_KEY=your-secret-key
+AWS_DEFAULT_REGION=your-region
+AWS_BUCKET=your-bucket-name
+AWS_USE_PATH_STYLE_ENDPOINT=false
+```
+
+Configure the AWS credentials and bucket details using your own environment values. Keep these credentials private and never commit them to version control.
+
+The S3 bucket should remain private. File previews and downloads are served through Laravel after authorization checks rather than exposing public object URLs.
 
 ## Database Relationships
 
 - A user owns many projects and can be assigned many tasks.
 - A project has many tasks. A task belongs to one project and optionally one assignee.
+- A task has many attachments. Each attachment stores its task, uploader, storage disk, file path, original filename, MIME type and size.
 - A comment belongs to a task or a project (polymorphic) and may reply to another comment. Comments are soft deleted, so replies remain.
 
 Dates are stored in UTC. Timestamps are shown in `Asia/Kolkata` (`app.display_timezone`).
@@ -86,7 +149,7 @@ PHP 8.4+, Composer, MySQL, Node.js, npm and Git.
 1. Clone and install:
 
    ```bash
-   git clone <repository-url>
+   git clone &lt;repository-url&gt;
    cd example-app
    composer install
    npm install
@@ -125,7 +188,21 @@ PHP 8.4+, Composer, MySQL, Node.js, npm and Git.
    php artisan db:seed --class=UserRoleSeeder
    ```
 
-6. Serve the `public` directory (for example with a Laragon virtual host) and run `npm run dev`.
+6. Configure attachment storage.
+
+   For local storage:
+
+   ```env
+   ATTACHMENTS_DISK=local
+   ```
+
+   For AWS S3, configure `ATTACHMENTS_DISK=s3` and the AWS environment variables described in the [Storage configuration](#storage-configuration) section.
+
+7. Serve the `public` directory (for example with a Laragon virtual host) and run:
+
+   ```bash
+   npm run dev
+   ```
 
 ## REST API Documentation
 
@@ -245,16 +322,16 @@ npm run build
 
 - **Unit tests** cover permission rules, request rule selection and the API client's token handling.
 - **Feature tests** cover authentication, OAuth security, CRUD, validation, access, comments, dashboard, search and pagination.
-
-Tests use an in-memory SQLite database and do not touch the development database.
+- Tests use an in-memory SQLite database and do not touch the development database.
 
 ## Future Enhancements
 
-- Notifications for assignments and comments
-- Live comment updates
-- Comment moderation
-- Additional dashboard analytics
+- Notifications for project discussions and comments.
+- Live comment updates.
+- Comment moderation.
+- Additional dashboard analytics.
+- Expanded attachment testing and storage monitoring.
 
 ---
 
-Developed as a practical project to explore Laravel MVC architecture, Eloquent ORM, middleware, JavaScript, jQuery, AJAX, OAuth 2.0, Laravel Passport, Backend-for-Frontend architecture, REST API development and automated testing.
+Developed as a practical project to explore Laravel MVC architecture, Eloquent ORM, middleware, JavaScript, jQuery, AJAX, Dropzone.js, file handling, AWS S3, OAuth 2.0, Laravel Passport, Backend-for-Frontend architecture, REST API development and automated testing.
