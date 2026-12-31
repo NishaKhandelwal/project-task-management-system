@@ -7,6 +7,35 @@ const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content;
 const dropzoneIn = (container) => container.find('[data-dropzone]')[0]?.dropzone;
 const noticeIn = (dz) => $(dz.element).siblings('[data-attachment-error]');
 
+// A compact row in place of Dropzone's large tile.
+const rowTemplate = `
+    <div class="upload-row">
+        <span class="upload-icon"><img data-dz-thumbnail alt=""></span>
+        <div class="upload-info">
+            <span class="upload-name" data-dz-name></span>
+            <small data-dz-size></small>
+            <small class="error" data-dz-errormessage></small>
+        </div>
+        <div class="upload-bar"><span data-dz-uploadprogress></span></div>
+        <small class="upload-status">Waiting</small>
+    </div>`;
+
+function showProgress(dz) {
+    const set = (file, text, saving = false) => {
+        file.previewElement.querySelector('.upload-status').textContent = text;
+        file.previewElement.classList.toggle('upload-saving', saving);
+    };
+
+    dz.on('sending', (file) => set(file, '0%'));
+    dz.on('uploadprogress', (file, progress) => {
+        // At 100% the browser has sent the file, but the server is still saving it.
+        if (progress < 100) set(file, `${Math.round(progress)}%`);
+        else set(file, 'Saving…', true);
+    });
+    dz.on('success', (file) => set(file, 'Done'));
+    dz.on('error', (file) => set(file, 'Failed'));
+}
+
 // Files still waiting, including ones that failed and can be retried.
 const pendingFiles = (dz) => dz.files.filter((file) => file.accepted && file.status !== Dropzone.SUCCESS);
 
@@ -26,6 +55,9 @@ function createDropzone(element) {
     const dz = new Dropzone(element, {
         url: uploadUrl || '#', // the modal sets this after saving the task
         paramName: 'file',
+        previewTemplate: rowTemplate,
+        thumbnailWidth: 72,
+        thumbnailHeight: 72,
         acceptedFiles: element.dataset.types,
         maxFilesize: Number(element.dataset.maxMb),
         filesizeBase: 1024,
@@ -40,6 +72,8 @@ function createDropzone(element) {
         dictFileTooBig: 'it is {{filesize}} MB and the limit is {{maxFilesize}} MB.',
         accept: (file, done) => done(file.size === 0 ? 'the file is empty.' : undefined),
     });
+
+    showProgress(dz);
 
     const clearNotice = () => noticeIn(dz).empty();
     element.addEventListener('click', clearNotice);

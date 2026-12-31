@@ -1,6 +1,7 @@
 import Alpine from 'alpinejs';
 import $ from 'jquery';
 import './comments';
+import './preview';
 import { uploadFromModal, hasQueuedFiles } from './attachments';
 window.Alpine = Alpine;
 window.$ = window.jQuery = $;
